@@ -773,7 +773,9 @@ input DataFilterOptions {
   annotationCounts: AnnotationCountsFilter
   assignedToUser: String
 
-  """Filter by whether the data has a caption (true) or none (false)."""
+  """
+  Filter by caption state: true matches data with a non-empty caption, false matches data with no caption yet (null). Data with an empty caption matches neither.
+  """
   captionExists: Boolean
 
   """
@@ -3974,7 +3976,9 @@ type Mutation {
     type: DataType
   ): Data!
   updateDataCaption(
-    """The caption of the data. Null or an empty string clears the caption."""
+    """
+    The caption of the data. Null means no caption yet. An empty or whitespace-only string is stored as an empty caption (reviewed, nothing to describe). Any other text is stored as given.
+    """
     caption: String
 
     """The dataset ID of the data to update."""
