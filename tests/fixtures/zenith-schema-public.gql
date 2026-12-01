@@ -2882,6 +2882,12 @@ input ModelFilterOptions {
 
   """The task types to filter by."""
   taskTypeIn: [ModelTaskType!]
+
+  """Training slice IDs."""
+  trainSliceIdIn: [ID!]
+
+  """Validation slice IDs."""
+  validationSliceIdIn: [ID!]
 }
 
 """The field to order models by."""
