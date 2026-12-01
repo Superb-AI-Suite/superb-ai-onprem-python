@@ -222,8 +222,11 @@ The caption of a data is one text field (`Data.caption`) with its own write call
 - **Breaking:** `Dataset.caption_settings` is removed and `Dataset` queries no longer select
   `captionSettings`.
 - New: `DataService.update_data_caption(dataset_id, data_id, caption)` (mutation
-  `updateDataCaption`) returns the updated `Data`. `caption=None` or `""` clears the caption;
-  any other text is stored as given (no trimming).
+  `updateDataCaption`) returns the updated `Data`. The caption has three states: `None` means
+  no caption yet (a generator should fill it), `""` means checked with nothing to write
+  (generators skip it unless told to overwrite; it is not searchable), and any other text is the
+  caption, stored as given (no trimming). `""` is sent as is, and whitespace-only text is stored
+  as `""` by the platform.
 - New: `DatasetService.get_dataset_caption_settings(dataset_id)` (query `datasetCaptionSettings`)
   returns `DatasetCaptionSettings` (`data_definition`, `caption_targets` of
   `CaptionTarget(target, terms)`, `excluded_terms`), or `None` when the dataset has none.
@@ -238,7 +241,8 @@ data_service.update_data(dataset_id=dataset_id, data_id=data_id, caption=None)  
 
 # 3.0.0
 data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption="a red truck")
-data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption=None)  # clear
+data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption=None)  # no caption yet
+data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption="")  # checked, nothing to write
 
 # 2.x
 settings = dataset_service.get_dataset(dataset_id=dataset_id).caption_settings  # dict

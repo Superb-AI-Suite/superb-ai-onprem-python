@@ -275,16 +275,22 @@ class DataService(BaseService):
         data_id: str,
         caption: Optional[str],
     ) -> Data:
-        """Set or clear the caption of a data (mutation ``updateDataCaption``).
+        """Set the caption of a data (mutation ``updateDataCaption``).
 
-        The caption is one text field (``Data.caption``). ``None`` or an empty
-        string clears it; any other text is stored as given, without trimming.
+        The caption is one text field (``Data.caption``) with three states:
+        ``None`` means no caption yet (a caption generator should fill it),
+        ``""`` means "checked, nothing to write" (generators leave it alone
+        unless told to overwrite; it is not searchable), and any other text is
+        the caption, stored as given without trimming. Text that is only
+        whitespace is stored as ``""`` by the platform. ``""`` is sent as is,
+        not turned into ``None``.
         The platform updates the caption search on its own after the change.
 
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
-            caption (Optional[str]): The new caption, or None to clear it.
+            caption (Optional[str]): The new caption; None for no caption yet,
+                or "" for checked with nothing to write.
 
         Raises:
             BadParameterError: If dataset_id or data_id is missing, or caption
