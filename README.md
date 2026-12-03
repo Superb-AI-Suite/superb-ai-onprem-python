@@ -211,6 +211,51 @@ runs, next_cursor, total = ActivityService().get_activity_histories(
 `dataset_id` is required, and a run of another dataset in the answer raises
 `BadResponseError`. See [Listing Runs](spb_onprem/activities/README.md#-listing-runs-230).
 
+## 📝 Captions (breaking change in 3.0.0, MOD2-106)
+
+The caption of a data is one text field (`Data.caption`) with its own write call.
+3.0.0 removes the old caption arguments without a compatibility layer.
+
+- **Breaking:** `DataService.update_data` no longer takes `caption`, `caption_source` or
+  `expected_caption` (passing them raises `TypeError`). `Queries.UPDATE_WITH_EXPECTED_CAPTION`
+  is removed.
+- **Breaking:** `Dataset.caption_settings` is removed and `Dataset` queries no longer select
+  `captionSettings`.
+- New: `DataService.update_data_caption(dataset_id, data_id, caption)` (mutation
+  `updateDataCaption`) returns the updated `Data`. The caption has three states: `None` means
+  no caption yet (a generator should fill it), `""` means checked with nothing to write
+  (generators skip it unless told to overwrite; it is not searchable), and any other text is the
+  caption, stored as given (no trimming). `""` is sent as is, and whitespace-only text is stored
+  as `""` by the platform.
+- New: `DatasetService.get_dataset_caption_settings(dataset_id)` (query `datasetCaptionSettings`)
+  returns `DatasetCaptionSettings` (`data_definition`, `caption_targets` of
+  `CaptionTarget(target, terms)`, `excluded_terms`), or `None` when the dataset has none.
+- Unchanged: reading `Data.caption` and the caption search filter fields.
+
+How to migrate:
+
+```python
+# 2.x
+data_service.update_data(dataset_id=dataset_id, data_id=data_id, caption="a red truck")
+data_service.update_data(dataset_id=dataset_id, data_id=data_id, caption=None)  # clear
+
+# 3.0.0
+data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption="a red truck")
+data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption=None)  # no caption yet
+data_service.update_data_caption(dataset_id=dataset_id, data_id=data_id, caption="")  # checked, nothing to write
+
+# 2.x
+settings = dataset_service.get_dataset(dataset_id=dataset_id).caption_settings  # dict
+# 3.0.0
+settings = dataset_service.get_dataset_caption_settings(dataset_id)  # DatasetCaptionSettings or None
+```
+
+`caption_source` has no replacement (there is one caption slot). `expected_caption` (the
+optimistic guard) has no replacement; read the data first if you need to compare.
+To change other fields and the caption, call `update_data` and `update_data_caption` one after
+the other. The platform must have the same change (`updateDataCaption`,
+`datasetCaptionSettings`); 3.0.0 does not work with an older platform for these calls.
+
 ## 📚 Module Documentation
 
 ### 🏗️ Core Modules
