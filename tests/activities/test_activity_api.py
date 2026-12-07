@@ -18,7 +18,16 @@ from pathlib import Path
 import pytest
 
 from spb_onprem.activities import api_support
-from spb_onprem.activities.entities import ActivityHistory, ActivityStatus
+from spb_onprem.activities.entities import (
+    ActivityHistory,
+    ActivityStatus,
+    TaskDetail,
+    TaskLogChunk,
+    TaskLogDownload,
+    TaskMonitoring,
+    TaskMonitoringRunType,
+    TaskRenderedTemplates,
+)
 from spb_onprem.activities.queries import ActivityApiQueries, Queries
 from spb_onprem.activities.service import ActivityService
 from spb_onprem.base_service import BaseService
@@ -46,9 +55,33 @@ HISTORY = {
     "updatedAt": "2026-11-30T00:00:01Z", "updatedBy": "user@example.test",
 }
 ACTIVITY = {"id": "activity-1", "name": "Export", "type": "EXPORT", "datasetId": None}
+#: Answers of the task queries, by the part after ``jobHistory`` / ``activityHistory``.
+TASK_ANSWERS = {
+    "TaskMonitoring": {
+        "runType": "SUB", "runId": "run-1", "available": True, "runState": "RUNNING",
+        "nodes": [{"id": "t", "taskId": "t", "label": "t", "kind": "TASK", "state": "RUNNING",
+                   "instanceCount": 1, "instances": []}],
+        "edges": [],
+    },
+    "TaskDetail": {"availability": "AVAILABLE", "taskId": "t", "taskRunIndex": 2, "state": "SUCCESS"},
+    "TaskRenderedTemplates": {
+        "availability": "AVAILABLE", "taskId": "t", "taskRunIndex": 2,
+        "sections": [{"key": "k", "value": "v", "valueType": "TEXT"}],
+    },
+    "TaskLog": {
+        "availability": "AVAILABLE", "taskId": "t", "taskRunIndex": 2, "attempt": 3,
+        "content": "line", "nextCursor": "c2", "hasMore": True, "isComplete": False,
+    },
+    "TaskLogDownload": {
+        "availability": "AVAILABLE", "taskId": "t", "taskRunIndex": 2, "attempt": 3,
+        "content": "line", "downloadFilename": "t.log", "lineCount": 1, "isTail": True,
+    },
+}
 
 
 def _activity_answer(operation):
+    if operation.startswith("activityHistoryTask"):
+        return TASK_ANSWERS[operation[len("activityHistory"):]]
     history = dict(HISTORY, jobId="activity-1")  # the document aliases activityId as jobId
     return {
         "activities": {"activities": [ACTIVITY], "next": None, "totalCount": 1},
@@ -61,6 +94,8 @@ def _activity_answer(operation):
 
 
 def _job_answer(operation):
+    if operation.startswith("jobHistoryTask"):
+        return TASK_ANSWERS[operation[len("jobHistory"):]]
     history = dict(HISTORY, jobId="job-1")
     return {
         "jobs": {"jobs": [ACTIVITY], "next": None, "totalCount": 1},
@@ -386,11 +421,6 @@ UNSUPPORTED = [
     ("create_activity", dict(activity_type="EXPORT", name="Export")),
     ("update_activity", dict(activity_id="activity-1", name="Export")),
     ("delete_activity", dict(activity_id="activity-1")),
-    ("get_activity_history_task_monitoring", dict(activity_history_id="history-1")),
-    ("get_activity_history_task_detail", dict(activity_history_id="history-1", task_id="t")),
-    ("get_activity_history_task_rendered_templates", dict(activity_history_id="history-1", task_id="t")),
-    ("get_activity_history_task_log", dict(activity_history_id="history-1", task_id="t")),
-    ("get_activity_history_task_log_download", dict(activity_history_id="history-1", task_id="t")),
 ]
 
 
@@ -402,7 +432,7 @@ def test_functions_the_activity_api_lacks_raise(activity_server, name, kwargs):
     assert activity_server.operations() == ["activities"]  # nothing else, no job API fallback
 
 
-@pytest.mark.parametrize("name,kwargs", UNSUPPORTED[:3], ids=[name for name, _ in UNSUPPORTED[:3]])
+@pytest.mark.parametrize("name,kwargs", UNSUPPORTED, ids=[name for name, _ in UNSUPPORTED])
 def test_functions_the_activity_api_lacks_still_work_on_a_job_server(job_server, name, kwargs):
     service = _use(ActivityService(), job_server.host)
     getattr(service, name)(**kwargs)
@@ -410,6 +440,69 @@ def test_functions_the_activity_api_lacks_still_work_on_a_job_server(job_server,
              "delete_activity": Queries.DELETE_ACTIVITY}[name]
     assert job_server.operations() == ["activities", query["name"]]
     assert job_server.sent(query["name"])[0]["query"] == query["query"]
+
+
+TASK = dict(activity_history_id="history-1", task_id="t", run_type=TaskMonitoringRunType.SUB, task_run_index=2)
+#: (function, arguments, Queries/ActivityApiQueries key, the input the job document gets, result type)
+TASK_CALLS = [
+    ("get_activity_history_task_monitoring",
+     dict(activity_history_id="history-1", run_type=TaskMonitoringRunType.SUB),
+     "GET_ACTIVITY_HISTORY_TASK_MONITORING", {"jobHistoryId": "history-1", "runType": "SUB"}, TaskMonitoring),
+    ("get_activity_history_task_detail", TASK, "GET_ACTIVITY_HISTORY_TASK_DETAIL",
+     {"jobHistoryId": "history-1", "taskId": "t", "runType": "SUB", "taskRunIndex": 2}, TaskDetail),
+    ("get_activity_history_task_rendered_templates", TASK, "GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES",
+     {"jobHistoryId": "history-1", "taskId": "t", "runType": "SUB", "taskRunIndex": 2}, TaskRenderedTemplates),
+    ("get_activity_history_task_log", dict(TASK, attempt=3, cursor="c1", limit_bytes=4096),
+     "GET_ACTIVITY_HISTORY_TASK_LOG",
+     {"jobHistoryId": "history-1", "taskId": "t", "runType": "SUB", "taskRunIndex": 2,
+      "attempt": 3, "cursor": "c1", "limitBytes": 4096}, TaskLogChunk),
+    ("get_activity_history_task_log_download", dict(TASK, attempt=3), "GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD",
+     {"jobHistoryId": "history-1", "taskId": "t", "runType": "SUB", "taskRunIndex": 2, "attempt": 3},
+     TaskLogDownload),
+]
+
+
+def _activity_input(job_input):
+    activity_input = dict(job_input)
+    activity_input["activityHistoryId"] = activity_input.pop("jobHistoryId")
+    return activity_input
+
+
+@pytest.mark.parametrize("name,kwargs,key,job_input,result_type", TASK_CALLS, ids=[c[0] for c in TASK_CALLS])
+def test_activity_server_gets_activity_task_documents(activity_server, name, kwargs, key, job_input, result_type):
+    service = _use(ActivityService(), activity_server.host)
+    result = getattr(service, name)(**kwargs)
+
+    query = getattr(ActivityApiQueries, key)
+    assert activity_server.operations() == ["activities", query["name"]]
+    sent = activity_server.sent(query["name"])[0]
+    assert sent["query"] == query["query"]
+    assert sent["variables"] == {"input": _activity_input(job_input)}
+    assert isinstance(result, result_type) and result.model_dump(by_alias=True, exclude_none=True) == (
+        result_type.model_validate(TASK_ANSWERS[query["name"][len("activityHistory"):]])
+        .model_dump(by_alias=True, exclude_none=True)
+    )
+
+
+@pytest.mark.parametrize("name,kwargs,key,job_input,result_type", TASK_CALLS, ids=[c[0] for c in TASK_CALLS])
+def test_job_server_gets_the_same_task_documents_as_before(job_server, name, kwargs, key, job_input, result_type):
+    service = _use(ActivityService(), job_server.host)
+    result = getattr(service, name)(**kwargs)
+
+    query = getattr(Queries, key)
+    assert job_server.operations() == ["activities", query["name"]]
+    sent = job_server.sent(query["name"])[0]
+    assert sent["query"] == query["query"]
+    assert sent["variables"] == {"input": job_input}
+    assert isinstance(result, result_type)
+
+
+def test_task_variables_without_optional_fields():
+    """Only what was given is sent; the history ID is renamed, nothing else changes."""
+    job_variables = Queries.GET_ACTIVITY_HISTORY_TASK_DETAIL["variables"](activity_history_id="h", task_id="t")
+    activity_variables = ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_DETAIL["from_job_variables"](job_variables)
+    assert activity_variables == {"input": {"activityHistoryId": "h", "taskId": "t"}}
+    assert job_variables == {"input": {"jobHistoryId": "h", "taskId": "t"}}  # not changed in place
 
 
 def test_bad_parameters_send_nothing(activity_server):
@@ -438,5 +531,26 @@ def test_activity_document_is_valid(name, query):
     assert query["name"] in {selection.name.value for selection in operation.selection_set.selections}
 
 
+@pytest.mark.parametrize("name,kwargs,key,job_input,result_type", TASK_CALLS, ids=[c[0] for c in TASK_CALLS])
+def test_activity_task_variables_fit_the_schema(name, kwargs, key, job_input, result_type):
+    from graphql.execution.values import get_variable_values
+
+    schema = graphql.build_schema(ACTIVITY_SCHEMA_FILE.read_text())
+    query = getattr(ActivityApiQueries, key)
+    operation = graphql.parse(query["query"]).definitions[0]
+    variables = query["from_job_variables"]({"input": job_input})
+    coerced = get_variable_values(schema, operation.variable_definitions, variables)
+    assert not isinstance(coerced, list), f"{name}: " + "; ".join(error.message for error in coerced)
+
+
+def test_activity_task_documents_select_what_the_job_documents_select():
+    """The same entities read both answers, so the selections must not drift apart."""
+    for key in (key for _, _, key, _, _ in TASK_CALLS):
+        job = graphql.parse(getattr(Queries, key)["query"]).definitions[0]
+        activity = graphql.parse(getattr(ActivityApiQueries, key)["query"]).definitions[0]
+        assert graphql.print_ast(job.selection_set.selections[0].selection_set) == \
+            graphql.print_ast(activity.selection_set.selections[0].selection_set), key
+
+
 def test_every_job_document_the_service_switches_has_an_activity_counterpart():
-    assert len(ACTIVITY_DOCUMENTS) == 7
+    assert len(ACTIVITY_DOCUMENTS) == 12

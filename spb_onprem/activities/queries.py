@@ -502,6 +502,16 @@ def _same_variables(job_variables: dict) -> dict:
     return dict(job_variables)
 
 
+def _task_variables(job_variables: dict) -> dict:
+    """``jobHistoryTask*`` variables as ``activityHistoryTask*`` variables (``jobHistoryId`` is ``activityHistoryId``)."""
+    variables = dict(job_variables)
+    input_ = variables.get("input")
+    if isinstance(input_, dict) and "jobHistoryId" in input_:
+        input_ = dict(input_)
+        variables["input"] = {"activityHistoryId": input_.pop("jobHistoryId"), **input_}
+    return variables
+
+
 class ActivityApiSchemas:
     """Selections for the Activity API.
 
@@ -509,6 +519,11 @@ class ActivityApiSchemas:
     it, so ``ActivityHistory.activity_id`` is filled the same way.
     """
     ACTIVITY = Schemas.ACTIVITY
+    TASK_MONITORING = Schemas.TASK_MONITORING
+    TASK_DETAIL = Schemas.TASK_DETAIL
+    TASK_RENDERED_TEMPLATES = Schemas.TASK_RENDERED_TEMPLATES
+    TASK_LOG_CHUNK = Schemas.TASK_LOG_CHUNK
+    TASK_LOG_DOWNLOAD = Schemas.TASK_LOG_DOWNLOAD
     ACTIVITY_HISTORY = '''
         id
         jobId: activityId
@@ -546,8 +561,7 @@ class ActivityApiQueries:
 
     Each ``from_job_variables`` turns the variables ``Queries`` builds (and
     checks) for the job API into the variables of the Activity document.
-    The Activity API has no counterpart of createJob, updateJob, deleteJob or
-    the jobHistoryTask* queries yet.
+    The Activity API has no counterpart of createJob, updateJob or deleteJob yet.
     '''
 
     GET_ACTIVITIES = {
@@ -677,4 +691,74 @@ class ActivityApiQueries:
             }}
         ''',
         "from_job_variables": _same_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_MONITORING = {
+        "name": "activityHistoryTaskMonitoring",
+        "query": f'''
+            query activityHistoryTaskMonitoring(
+                $input: ActivityHistoryTaskMonitoringInput!
+            ) {{
+                activityHistoryTaskMonitoring(input: $input) {{
+                    {ActivityApiSchemas.TASK_MONITORING}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_DETAIL = {
+        "name": "activityHistoryTaskDetail",
+        "query": f'''
+            query activityHistoryTaskDetail(
+                $input: ActivityHistoryTaskDetailInput!
+            ) {{
+                activityHistoryTaskDetail(input: $input) {{
+                    {ActivityApiSchemas.TASK_DETAIL}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES = {
+        "name": "activityHistoryTaskRenderedTemplates",
+        "query": f'''
+            query activityHistoryTaskRenderedTemplates(
+                $input: ActivityHistoryTaskRenderedTemplatesInput!
+            ) {{
+                activityHistoryTaskRenderedTemplates(input: $input) {{
+                    {ActivityApiSchemas.TASK_RENDERED_TEMPLATES}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_LOG = {
+        "name": "activityHistoryTaskLog",
+        "query": f'''
+            query activityHistoryTaskLog(
+                $input: ActivityHistoryTaskLogInput!
+            ) {{
+                activityHistoryTaskLog(input: $input) {{
+                    {ActivityApiSchemas.TASK_LOG_CHUNK}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD = {
+        "name": "activityHistoryTaskLogDownload",
+        "query": f'''
+            query activityHistoryTaskLogDownload(
+                $input: ActivityHistoryTaskLogDownloadInput!
+            ) {{
+                activityHistoryTaskLogDownload(input: $input) {{
+                    {ActivityApiSchemas.TASK_LOG_DOWNLOAD}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
     }

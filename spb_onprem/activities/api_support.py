@@ -3,10 +3,10 @@
 Servers of the new structure keep activity runs in their own tables and serve
 them through the Activity API (``startActivity``, ``activityHistory``,
 ``activityHistories``, ``updateActivityHistory``, ``activity``,
-``activities``). Older servers have only the job API (``startJob``,
-``jobHistory``, ...). The two APIs take and return the same shapes under
-other names, so ``ActivityService`` keeps its functions and sends the
-documents of the API the server has.
+``activities``, ``activityHistoryTask*``). Older servers have only the
+job API (``startJob``, ``jobHistory``, ...). The two APIs take and return the
+same shapes under other names, so ``ActivityService`` keeps its functions
+and sends the documents of the API the server has.
 
 The check sends the lightest Activity query once per GraphQL endpoint and
 process (introspection is off on production servers, so ``__schema`` is not

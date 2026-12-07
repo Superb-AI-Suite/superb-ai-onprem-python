@@ -41,8 +41,7 @@ class ActivityService(BaseService):
     ``spb_onprem.activities.api_support``). The SDK checks which one once per
     server and process, and the functions here send that API's documents with
     the same arguments and return values. On a server with the Activity API,
-    ``create_activity``, ``update_activity``, ``delete_activity`` and the
-    ``get_activity_history_task_*`` functions raise
+    ``create_activity``, ``update_activity`` and ``delete_activity`` raise
     ``UnsupportedByServerError``: that API does not offer them yet.
     """
     
@@ -351,8 +350,12 @@ class ActivityService(BaseService):
             activity_history_id=activity_history_id,
             run_type=run_type,
         )
-        require_job_api(self, "get_activity_history_task_monitoring")
-        response = self.request_gql(Queries.GET_ACTIVITY_HISTORY_TASK_MONITORING, variables)
+        _, response = request_activity_or_job(
+            self,
+            Queries.GET_ACTIVITY_HISTORY_TASK_MONITORING,
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_MONITORING,
+            variables,
+        )
         return TaskMonitoring.model_validate(response)
 
     def get_activity_history_task_detail(
@@ -369,8 +372,12 @@ class ActivityService(BaseService):
             run_type=run_type,
             task_run_index=task_run_index,
         )
-        require_job_api(self, "get_activity_history_task_detail")
-        response = self.request_gql(Queries.GET_ACTIVITY_HISTORY_TASK_DETAIL, variables)
+        _, response = request_activity_or_job(
+            self,
+            Queries.GET_ACTIVITY_HISTORY_TASK_DETAIL,
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_DETAIL,
+            variables,
+        )
         return TaskDetail.model_validate(response)
 
     def get_activity_history_task_rendered_templates(
@@ -387,8 +394,12 @@ class ActivityService(BaseService):
             run_type=run_type,
             task_run_index=task_run_index,
         )
-        require_job_api(self, "get_activity_history_task_rendered_templates")
-        response = self.request_gql(Queries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES, variables)
+        _, response = request_activity_or_job(
+            self,
+            Queries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES,
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES,
+            variables,
+        )
         return TaskRenderedTemplates.model_validate(response)
 
     def get_activity_history_task_log(
@@ -411,8 +422,12 @@ class ActivityService(BaseService):
             cursor=cursor,
             limit_bytes=limit_bytes,
         )
-        require_job_api(self, "get_activity_history_task_log")
-        response = self.request_gql(Queries.GET_ACTIVITY_HISTORY_TASK_LOG, variables)
+        _, response = request_activity_or_job(
+            self,
+            Queries.GET_ACTIVITY_HISTORY_TASK_LOG,
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_LOG,
+            variables,
+        )
         return TaskLogChunk.model_validate(response)
 
     def get_activity_history_task_log_download(
@@ -431,8 +446,12 @@ class ActivityService(BaseService):
             task_run_index=task_run_index,
             attempt=attempt,
         )
-        require_job_api(self, "get_activity_history_task_log_download")
-        response = self.request_gql(Queries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD, variables)
+        _, response = request_activity_or_job(
+            self,
+            Queries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD,
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD,
+            variables,
+        )
         return TaskLogDownload.model_validate(response)
 
     def update_activity(
