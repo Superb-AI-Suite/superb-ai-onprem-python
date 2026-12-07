@@ -271,6 +271,87 @@ type ActivityHistoryPageInfo {
   totalCount: Int
 }
 
+"""Activity 단계 상세 조회 입력(JobHistoryTaskDetailInput 대응)."""
+input ActivityHistoryTaskDetailInput {
+  """실행 기록 ID."""
+  activityHistoryId: ID!
+
+  """볼 DAG run. 비우면 BASE(base DAG)입니다."""
+  runType: ActivityTaskMonitoringRunType
+
+  """단계(task) ID."""
+  taskId: String!
+
+  """같은 단계가 여러 번 펼쳐졌을 때의 순번(map index)."""
+  taskRunIndex: Int
+}
+
+"""Activity 단계 로그 내려받기 입력(JobHistoryTaskLogDownloadInput 대응)."""
+input ActivityHistoryTaskLogDownloadInput {
+  """실행 기록 ID."""
+  activityHistoryId: ID!
+
+  """시도 번호(Airflow try_number)."""
+  attempt: Int
+
+  """볼 DAG run. 비우면 BASE(base DAG)입니다."""
+  runType: ActivityTaskMonitoringRunType
+
+  """단계(task) ID."""
+  taskId: String!
+
+  """같은 단계가 여러 번 펼쳐졌을 때의 순번(map index)."""
+  taskRunIndex: Int
+}
+
+"""Activity 단계 로그 조회 입력(JobHistoryTaskLogInput 대응)."""
+input ActivityHistoryTaskLogInput {
+  """실행 기록 ID."""
+  activityHistoryId: ID!
+
+  """시도 번호(Airflow try_number)."""
+  attempt: Int
+
+  """이어 읽을 위치(앞 응답의 nextCursor)."""
+  cursor: String
+
+  """한 번에 읽을 최대 바이트."""
+  limitBytes: Int
+
+  """볼 DAG run. 비우면 BASE(base DAG)입니다."""
+  runType: ActivityTaskMonitoringRunType
+
+  """단계(task) ID."""
+  taskId: String!
+
+  """같은 단계가 여러 번 펼쳐졌을 때의 순번(map index)."""
+  taskRunIndex: Int
+}
+
+"""Activity 단계 그래프 조회 입력(JobHistoryTaskMonitoringInput 대응)."""
+input ActivityHistoryTaskMonitoringInput {
+  """실행 기록 ID."""
+  activityHistoryId: ID!
+
+  """볼 DAG run. 비우면 BASE(base DAG)입니다."""
+  runType: ActivityTaskMonitoringRunType
+}
+
+"""Activity 단계 템플릿 조회 입력(JobHistoryTaskRenderedTemplatesInput 대응)."""
+input ActivityHistoryTaskRenderedTemplatesInput {
+  """실행 기록 ID."""
+  activityHistoryId: ID!
+
+  """볼 DAG run. 비우면 BASE(base DAG)입니다."""
+  runType: ActivityTaskMonitoringRunType
+
+  """단계(task) ID."""
+  taskId: String!
+
+  """같은 단계가 여러 번 펼쳐졌을 때의 순번(map index)."""
+  taskRunIndex: Int
+}
+
 """Activity 정의 정렬 기준."""
 input ActivityOrderBy {
   """정렬 방향."""
@@ -342,6 +423,14 @@ type ActivityProgressSchema {
   type: ActivitySchemaType!
 }
 
+"""템플릿 값의 표시 형식(RenderedTemplateValueType과 값이 같습니다)."""
+enum ActivityRenderedTemplateValueType {
+  JSON
+  LIST
+  TEXT
+  UNKNOWN
+}
+
 """입력 칸·진행 칸의 값 종류. Job의 SchemaTypes와 값이 같습니다."""
 enum ActivitySchemaType {
   Boolean
@@ -360,6 +449,205 @@ enum ActivityStatus {
   REJECTED
   RUNNING
   SUCCESS
+}
+
+"""Activity 단계 조회 데이터가 있는지(TaskDataAvailability와 값이 같습니다)."""
+enum ActivityTaskDataAvailability {
+  AVAILABLE
+  EXPIRED
+  NOT_FOUND
+  UNAVAILABLE
+}
+
+"""jobHistory 단계 조회의 TaskDetail 타입과 칸이 같습니다."""
+type ActivityTaskDetail {
+  attempt: Int
+  availability: ActivityTaskDataAvailability!
+  durationSeconds: Float
+  endedAt: String
+  label: String
+  maxAttempts: Int
+  operator: String
+  rawState: String
+  runtime: ActivityTaskRuntimeDetail
+  startedAt: String
+  state: ActivityTaskState!
+  taskId: String!
+  taskRunIndex: Int
+  triggerRule: String
+}
+
+"""jobHistory 단계 조회의 TaskGroupEdge 타입과 칸이 같습니다."""
+type ActivityTaskGroupEdge {
+  id: ID!
+  source: String!
+  target: String!
+}
+
+"""jobHistory 단계 조회의 TaskGroupNode 타입과 칸이 같습니다."""
+type ActivityTaskGroupNode {
+  id: ID!
+  instanceCount: Int!
+  instances: [ActivityTaskNode!]!
+  kind: ActivityTaskKind!
+  label: String!
+  state: ActivityTaskState!
+  taskId: String!
+}
+
+"""단계 종류(TaskKind와 값이 같습니다)."""
+enum ActivityTaskKind {
+  DAG_RUN
+  SENSOR
+  TASK
+  UNKNOWN
+}
+
+"""jobHistory 단계 조회의 TaskKubernetesRuntime 타입과 칸이 같습니다."""
+type ActivityTaskKubernetesRuntime {
+  containerName: String
+  image: String
+  namespace: String
+  nodeName: String
+  podName: String
+  podPhase: String
+}
+
+"""jobHistory 단계 조회의 TaskLogChunk 타입과 칸이 같습니다."""
+type ActivityTaskLogChunk {
+  attempt: Int
+  availability: ActivityTaskDataAvailability!
+  content: String
+  hasMore: Boolean!
+  isComplete: Boolean!
+  metadata: ActivityTaskLogMetadata
+  nextCursor: String
+  taskId: String!
+  taskRunIndex: Int
+}
+
+"""jobHistory 단계 조회의 TaskLogDownload 타입과 칸이 같습니다."""
+type ActivityTaskLogDownload {
+  attempt: Int
+  availability: ActivityTaskDataAvailability!
+  content: String
+  downloadFilename: String
+  isTail: Boolean!
+  lineCount: Int
+  taskId: String!
+  taskRunIndex: Int
+}
+
+"""jobHistory 단계 조회의 TaskLogMetadata 타입과 칸이 같습니다."""
+type ActivityTaskLogMetadata {
+  endedAt: String
+  lineCount: Int
+  sizeBytes: Int
+  startedAt: String
+}
+
+"""jobHistory 단계 조회의 TaskMonitoring 타입과 칸이 같습니다."""
+type ActivityTaskMonitoring {
+  available: Boolean!
+  edges: [ActivityTaskGroupEdge!]!
+  linkedRun: ActivityTaskMonitoringLinkedRun
+  nodes: [ActivityTaskGroupNode!]!
+  rawRunState: String
+  runId: String
+  runState: ActivityTaskMonitoringRunState
+  runType: ActivityTaskMonitoringRunType!
+
+  """그래프를 볼 수 없을 때의 사유 코드."""
+  unavailableReason: String
+}
+
+"""jobHistory 단계 조회의 TaskMonitoringLinkedRun 타입과 칸이 같습니다."""
+type ActivityTaskMonitoringLinkedRun {
+  runId: String!
+  runType: ActivityTaskMonitoringRunType!
+}
+
+"""DAG run 상태(TaskMonitoringRunState와 값이 같습니다)."""
+enum ActivityTaskMonitoringRunState {
+  CANCELED
+  FAILED
+  PENDING
+  RUNNING
+  SUCCESS
+  UNKNOWN
+}
+
+"""
+Activity 단계 조회 대상 DAG run 종류(TaskMonitoringRunType과 값이 같습니다). BASE는 base DAG, SUB는 sub DAG입니다.
+"""
+enum ActivityTaskMonitoringRunType {
+  BASE
+  SUB
+}
+
+"""jobHistory 단계 조회의 TaskNode 타입과 칸이 같습니다."""
+type ActivityTaskNode {
+  attempt: Int
+  durationSeconds: Float
+  endedAt: String
+  id: ID!
+  kind: ActivityTaskKind!
+  label: String!
+  rawState: String
+  startedAt: String
+  state: ActivityTaskState!
+  taskId: String!
+  taskRunIndex: Int
+}
+
+"""jobHistory 단계 조회의 TaskRenderedTemplateSection 타입과 칸이 같습니다."""
+type ActivityTaskRenderedTemplateSection {
+  key: String!
+  value: JSON
+  valueType: ActivityRenderedTemplateValueType!
+}
+
+"""jobHistory 단계 조회의 TaskRenderedTemplates 타입과 칸이 같습니다."""
+type ActivityTaskRenderedTemplates {
+  availability: ActivityTaskDataAvailability!
+  sections: [ActivityTaskRenderedTemplateSection!]!
+  taskId: String!
+  taskRunIndex: Int
+}
+
+"""jobHistory 단계 조회의 TaskRuntimeDetail 타입과 칸이 같습니다."""
+type ActivityTaskRuntimeDetail {
+  executor: String
+  externalExecutorId: String
+  hostname: String
+  kubernetes: ActivityTaskKubernetesRuntime
+  pid: Int
+  pool: String
+  poolSlots: Float
+  priorityWeight: Float
+  queue: String
+  queuedAt: String
+  scheduledAt: String
+  unixname: String
+}
+
+"""단계 실행 상태(TaskState와 값이 같습니다)."""
+enum ActivityTaskState {
+  DEFERRED
+  FAILED
+  NONE
+  QUEUED
+  REMOVED
+  RESTARTING
+  RUNNING
+  SCHEDULED
+  SHUTDOWN
+  SKIPPED
+  SUCCESS
+  UNKNOWN
+  UPSTREAM_FAILED
+  UP_FOR_RESCHEDULE
+  UP_FOR_RETRY
 }
 
 """The analytics report entity."""
@@ -844,54 +1132,29 @@ enum AutoSplitMethods {
 }
 
 """
-One display-language translation of a caption, produced by the caption job.
-"""
-input CaptionDisplayTranslationInput {
-  """
-  Display language code (e.g. ko, ja). English is the original and is ignored.
-  """
-  lang: String!
-
-  """Translated caption text."""
-  text: String!
-}
-
-"""The source of a caption."""
-enum CaptionSource {
-  GROUND_TRUTH
-  VLM_GENERATED
-}
-
-"""
-A caption target: an axis that distinguishes images (target) and the terms to look for on that axis.
+A caption target: an axis that distinguishes images (target) and the terms to use on that axis.
 """
 type CaptionTarget {
-  """An axis that distinguishes images (e.g. lesion type)."""
+  """An axis that distinguishes images (e.g. vehicle type, time of day)."""
   target: String!
 
-  """Terms to look for on this axis. Used verbatim in captions and search."""
+  """
+  Terms to use on this axis (e.g. truck, bus). Captions call a visible item by this name.
+  """
   terms: [String!]!
 }
 
 """
-A caption target: an axis that distinguishes images (target) and the terms to look for on that axis.
+A caption target: an axis that distinguishes images (target) and the terms to use on that axis.
 """
 input CaptionTargetInput {
+  """An axis that distinguishes images."""
   target: String!
 
-  """Terms to look for on this axis (max 15 per target)."""
+  """
+  Terms to use on this axis (max 15 per target). A term must not also be in excludedTerms.
+  """
   terms: [String!]!
-}
-
-"""
-English renderings of a non-Latin caption term, generated once per settings version for caption attribute matching and in-job translation hints. Read-only.
-"""
-type CaptionTermAlias {
-  """English renderings the captions are matched against."""
-  aliases: [String!]!
-
-  """The term exactly as written in captionSettings."""
-  term: String!
 }
 
 """A class distribution item."""
@@ -1065,11 +1328,6 @@ type Data {
 
   """The dataset id of this data."""
   datasetId: ID
-
-  """
-  The single caption shown and searched for this data, computed by the server. lang: returns the translation when available, falling back to the original.
-  """
-  effectiveCaption(lang: String): String
   frames: [DataFrame!]!
   id: ID!
 
@@ -1120,6 +1378,19 @@ type DataAnnotationMeta {
   type: String
 }
 
+"""
+Result of upsertDataCaptionVector. STORED: the vector was saved for the current caption. DISCARDED_STALE: the caption changed, was cleared or the data is gone, so nothing was saved.
+"""
+enum DataCaptionVectorResult {
+  """
+  The caption hash no longer matches the current caption (changed, cleared or data gone). Nothing was saved.
+  """
+  DISCARDED_STALE
+
+  """The vector was saved for the current caption."""
+  STORED
+}
+
 input DataFilter {
   """
   A list of frame filters applied to the search_frames index. The data must contain frames matching ALL filters in this list.
@@ -1143,12 +1414,12 @@ input DataFilterOptions {
   assignedToUser: String
 
   """
-  Filter by whether the data has an effective caption (true) or none (false).
+  Filter by caption state: true matches data with a non-empty caption, false matches data with no caption yet (null). Data with an empty caption matches neither.
   """
   captionExists: Boolean
 
   """
-  Natural-language caption search. Only data with captions is matched; the result set is bounded by a server-side policy. Combine with orderBy RELEVANCE for similarity ordering.
+  Caption search. Only data with captions is matched. When caption embedding is enabled on the deployment this is a semantic search whose result set is bounded by a server-side policy; otherwise it matches the caption text. Combine with orderBy RELEVANCE for score ordering.
   """
   captionSemanticQuery: String
   createdAt: DateTimeRangeFilterOption
@@ -1256,11 +1527,6 @@ type DataSlice {
 
   """The annotation stats of the data slice."""
   annotationStats: [AnnotationStat!]
-
-  """
-  The caption of this (slice, data) pair — a copy taken when the data joined the slice, updated by enhancement runs. lang: returns the translation when available, falling back to the original.
-  """
-  caption(lang: String): String
 
   """The comments of the data slice."""
   comments: [DataSliceComment!]
@@ -1414,14 +1680,6 @@ enum DataType {
 
 """The dataset."""
 type Dataset {
-  """Structured caption settings used to build caption prompts (SPO-795)."""
-  captionSettings: DatasetCaptionSettings
-
-  """
-  English renderings of non-Latin caption terms for the current captionSettings (null until first computed or when stale). Used by the caption job for translation term checks.
-  """
-  captionTermAliases: [CaptionTermAlias!]
-
   """The date and time the slice was created."""
   createdAt: DateTime
 
@@ -1471,20 +1729,31 @@ type DatasetAnnotations {
   annotations: [DatasetAnnotation!]
 }
 
-"""Structured caption settings used to build caption prompts."""
+"""
+Caption settings of a dataset, used to build caption prompts. Shared by every dataset type.
+"""
 type DatasetCaptionSettings {
   captionTargets: [CaptionTarget!]
 
-  """One-sentence definition of the data (max 100 characters)."""
+  """
+  One-sentence definition of the data (max 100 characters, e.g. "Street scenes from fixed traffic cameras").
+  """
   dataDefinition: String
 
-  """Elements common to almost every image; captions will not mention them."""
+  """The ID of the dataset."""
+  datasetId: ID!
+
+  """
+  Elements common to almost every image (e.g. road surface); captions will not mention them.
+  """
   excludedTerms: [String!]
 }
 
-"""Structured caption settings. Every field is optional."""
+"""Caption settings of a dataset. Every field is optional."""
 input DatasetCaptionSettingsInput {
   captionTargets: [CaptionTargetInput!]
+
+  """Max 100 characters."""
   dataDefinition: String
   excludedTerms: [String!]
 }
@@ -3255,6 +3524,12 @@ input ModelFilterOptions {
 
   """The task types to filter by."""
   taskTypeIn: [ModelTaskType!]
+
+  """Training slice IDs."""
+  trainSliceIdIn: [ID!]
+
+  """Validation slice IDs."""
+  validationSliceIdIn: [ID!]
 }
 
 """The field to order models by."""
@@ -3325,6 +3600,17 @@ type Mutation {
   """
   beginModelDeploymentDeletion(activityHistoryId: ID!, datasetId: ID!, deploymentFilter: ModelDeploymentFilter!): [ModelDeploymentDeletionRun!]!
   bindModelDeployDefinition(datasetId: ID!, definitionId: ID!, modelId: ID!): Model!
+
+  """
+  Activity 실행을 취소합니다(cancelJob 대응). Owner·Workspace Admin은 누구 것이든, 데이터셋 Dataset Admin은 그 데이터셋 것, 그 밖의 데이터셋 사용자는 자기가 시작한 것만 됩니다. 상태를 CANCELED로 적고 Airflow DAG run을 멈춥니다(failed). DAG run 정보가 없는 기록은 취소되지 않습니다.
+  """
+  cancelActivity(
+    """데이터셋 ID(cancelJob과 같이 받기만 하고 쓰지 않습니다)."""
+    datasetId: ID
+
+    """취소할 실행 기록 ID."""
+    id: ID!
+  ): ActivityHistory!
 
   """Cancel job history!"""
   cancelJob(
@@ -4059,11 +4345,6 @@ type Mutation {
     """The ID of the slice to pin."""
     id: ID!
   ): Slice!
-
-  """
-  Prefetch the English translation of a caption search query. Fire-and-forget: returns immediately; the search itself applies the cached translation transparently and falls back to the original query when absent.
-  """
-  prewarmCaptionSearch(datasetId: ID!, query: String!): Boolean!
   refreshToken(accessToken: JWT!, idToken: JWT!, refreshToken: JWT!): AuthToken!
 
   """
@@ -4130,6 +4411,20 @@ type Mutation {
     """The ID of the failed workflow run to resume from the failure point."""
     workflowRunId: ID!
   ): WorkflowRun!
+
+  """
+  승인 대기(AWAITING_APPROVAL) 실행을 승인·거절합니다(reviewJobHistorySubmission 대응). Owner·Workspace Admin 또는 그 데이터셋 Dataset Admin만 됩니다. 승인하면 PENDING으로 바꾸고 base DAG를 시작하며, 시작이 실패하면 승인 대기로 남습니다. 거절하면 REJECTED입니다. 이미 같은 결과로 바뀐 기록은 그대로 돌려줍니다.
+  """
+  reviewActivityHistorySubmission(
+    """승인·거절할 때 남길 말."""
+    comment: String
+
+    """승인·거절할 실행 기록 ID."""
+    id: ID!
+
+    """true면 승인, false면 거절입니다."""
+    result: Boolean!
+  ): ActivityHistory!
 
   """Review job history submission"""
   reviewJobHistorySubmission(
@@ -4373,23 +4668,8 @@ type Mutation {
     """The annotation stats of the data."""
     annotationStats: [AnnotationStatInput!]
 
-    """
-    The caption of the data. Omitted keeps the current value; explicit null clears it.
-    """
-    caption: String
-
-    """
-    Contract v2: when provided, the caption value is stored in the given source slot and the effective caption is recomputed by the server (VLM wins over GT when both exist). Omitted keeps the v1 behavior of writing the effective caption directly.
-    """
-    captionSource: CaptionSource
-
     """The dataset ID of the data to update."""
     datasetId: ID!
-
-    """
-    Optimistic guard: when provided, the update applies only if the current caption exactly equals this value (null matches a cleared caption). Omitted skips the check.
-    """
-    expectedCaption: String
 
     """The ID of the data to update."""
     id: ID!
@@ -4405,6 +4685,18 @@ type Mutation {
 
     """The type of the data."""
     type: DataType
+  ): Data!
+  updateDataCaption(
+    """
+    The caption of the data. Null means no caption yet. An empty or whitespace-only string is stored as an empty caption (reviewed, nothing to describe). Any other text is stored as given.
+    """
+    caption: String
+
+    """The dataset ID of the data to update."""
+    datasetId: ID!
+
+    """The ID of the data to update."""
+    id: ID!
   ): Data!
 
   """Update a comment on a data slice."""
@@ -4457,11 +4749,6 @@ type Mutation {
   updateDataSlice(annotationStats: [AnnotationStatInput!], dataId: ID!, datasetId: ID!, meta: JSONObject, sliceId: ID!): Data!
   updateDataTags(dataId: ID!, datasetId: ID!, sliceId: ID!, tags: [String!]): Data!
   updateDataset(
-    """
-    Structured caption settings. Replaces the stored settings as a whole; null clears them.
-    """
-    captionSettings: DatasetCaptionSettingsInput
-
     """The description of the dataset."""
     description: String
 
@@ -4471,6 +4758,19 @@ type Mutation {
     """The name of the dataset."""
     name: String
   ): Dataset!
+
+  """
+  Replace the caption settings of a dataset. Null settings clear them and the mutation returns null.
+  """
+  updateDatasetCaptionSettings(
+    """The ID of the dataset."""
+    datasetId: ID!
+
+    """
+    The whole caption settings to store. Null clears the settings of the dataset.
+    """
+    settings: DatasetCaptionSettingsInput
+  ): DatasetCaptionSettings
 
   """
   Replace the VLM question set of a dataset. Existing questions and evidence classes can only be deleted or restored, not changed. Fails with CONFLICT when expectedUpdatedAt does not match the stored version.
@@ -4593,24 +4893,11 @@ type Mutation {
   updateModelDeployment(datasetId: ID!, deploymentId: ID!, description: String, invokeTimeoutSeconds: Int, name: String): ModelDeployment!
   updateScene(dataId: ID!, datasetId: ID!, id: ID!, scene: UpdateSceneInput!): Data!
   updateSlice(
-    """The aggregate caption of the slice."""
-    caption: String
-
-    """
-    Structured caption settings for the enhancement prompt. Replaces the stored settings as a whole; null clears them.
-    """
-    captionSettings: DatasetCaptionSettingsInput
-
     """The ID of the dataset that the slice belongs to."""
     datasetId: String!
 
     """A description of the slice."""
     description: String
-
-    """
-    Optimistic guard: when provided, the update applies only if the current caption exactly equals this value (null matches a cleared caption). Omitted skips the check.
-    """
-    expectedCaption: String
 
     """The ID of the slice to retrieve."""
     id: ID!
@@ -4693,21 +4980,11 @@ type Mutation {
     """The workflow template ID to update."""
     workflowTemplateId: ID!
   ): WorkflowTemplate!
-  upsertCaptionTranslations(
-    """
-    The exact caption text these translations belong to. Translations are keyed by the hash of this text, so it must match the stored caption byte for byte.
-    """
-    caption: String!
 
-    """The ID of the dataset."""
-    datasetId: ID!
-
-    """The ID of the data."""
-    id: ID!
-
-    """Translations to store (one per language)."""
-    translations: [CaptionDisplayTranslationInput!]!
-  ): [String!]!
+  """
+  C46-5: Store the caption embedding of a data. Saved only when captionHash still matches the current data.caption (checked in the same transaction); otherwise DISCARDED_STALE and nothing is saved. The vector must have CAPTION_EMBEDDING_DIMENSION (1024) values. UPDATE_DATA is emitted only when STORED.
+  """
+  upsertDataCaptionVector(captionHash: String!, dataId: ID!, datasetId: ID!, modelFingerprint: String!, vector: [Float!]!): DataCaptionVectorResult!
   upsertDataMeta(
     """The dataset ID of the scene to update."""
     datasetId: ID!
@@ -5078,6 +5355,25 @@ type Query {
     id: ID!
   ): ActivityHistory!
 
+  """Activity 실행의 한 단계 상세(jobHistoryTaskDetail 대응)."""
+  activityHistoryTaskDetail(input: ActivityHistoryTaskDetailInput!): ActivityTaskDetail!
+
+  """Activity 실행의 한 단계 로그를 커서로 나눠 읽습니다(jobHistoryTaskLog 대응)."""
+  activityHistoryTaskLog(input: ActivityHistoryTaskLogInput!): ActivityTaskLogChunk!
+
+  """Activity 실행의 한 단계 로그 마지막 1,000줄(jobHistoryTaskLogDownload 대응)."""
+  activityHistoryTaskLogDownload(input: ActivityHistoryTaskLogDownloadInput!): ActivityTaskLogDownload!
+
+  """
+  Activity 실행의 단계 그래프와 단계별 상태(jobHistoryTaskMonitoring 대응). 실행 기록을 볼 수 있는 사람만 됩니다.
+  """
+  activityHistoryTaskMonitoring(input: ActivityHistoryTaskMonitoringInput!): ActivityTaskMonitoring!
+
+  """
+  Activity 실행의 한 단계에 채워진 템플릿 값(jobHistoryTaskRenderedTemplates 대응). 비밀값으로 보이는 칸은 가립니다.
+  """
+  activityHistoryTaskRenderedTemplates(input: ActivityHistoryTaskRenderedTemplatesInput!): ActivityTaskRenderedTemplates!
+
   """Get a specific analytics report by ID."""
   analyticsReport(
     """The dataset ID."""
@@ -5209,6 +5505,12 @@ type Query {
     """Dataset ID to get annotation types and class names."""
     datasetId: String!
   ): DatasetAnnotations!
+
+  """Caption settings of a dataset. Null when the dataset has none."""
+  datasetCaptionSettings(
+    """The ID of the dataset."""
+    datasetId: ID!
+  ): DatasetCaptionSettings
 
   """VLM question set of a dataset. Null when the dataset has none."""
   datasetVLMSettings(
@@ -5747,14 +6049,6 @@ type SelectedFrame {
 
 """A slice is a subset of a dataset that can be used to filter data."""
 type Slice {
-  """The aggregate caption of the slice."""
-  caption: String
-
-  """
-  Structured caption settings used to build the enhancement prompt for this slice (SPO-795).
-  """
-  captionSettings: DatasetCaptionSettings
-
   """The date and time the slice was created."""
   createdAt: DateTime
 

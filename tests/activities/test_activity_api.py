@@ -5,8 +5,8 @@ the real Activity API check run; nothing reaches another host.
 
 The Activity documents are checked against ``tests/fixtures/
 zenith-schema-public-activity-api.gql``, an unchanged copy of zenith
-``tmp/schema-public.gql`` on branch ``feature/MOD2-121-activity-skeleton``
-(commit 7ed599c). When the Activity API is on the platform's main schema,
+``tmp/schema-public.gql`` on branch ``feature/MOD2-136-activity-app-site-sync``
+(commit b3a4b3d). When the Activity API is on the platform's main schema,
 check these documents against ``zenith-schema-public.gql`` instead.
 """
 import json
