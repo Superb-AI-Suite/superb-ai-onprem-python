@@ -23,6 +23,6 @@ setup(
     install_requires=[
         "requests>=2.22.0",  # Python 3.7 지원 시작 버전
         "urllib3>=1.21.1",  # Retry 기능 안정화 버전
-        "pydantic>=1.8.0",  # Python 3.7 지원 안정 버전
+        "pydantic>=2.11.7,<3",  # SDK uses the Pydantic v2 API
     ],
 ) 
