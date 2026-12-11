@@ -1,4 +1,5 @@
-from typing import Optional, List, Union, Literal
+import warnings
+from typing import Any, Mapping, Optional, List, Union, Literal
 from pydantic import AliasChoices
 from spb_onprem.base_model import CustomBaseModel, Field
 from spb_onprem.data.enums import DataType, DataStatus
@@ -195,11 +196,23 @@ class AnnotationCountsFilter(CustomBaseModel):
     sub_class: Optional[List[CountFilter]] = Field(None, alias="subClass")
 
 
+#: Deprecation text (C52-2) for the frame index search types and fields.
+FRAME_FILTER_DEPRECATED = (
+    "Frame index search is no longer supported. A non-empty value returns an error."
+)
+#: Deprecation text (C52-2) for ``selectedFrames`` and ``include_selected_frames``.
+SELECTED_FRAMES_DEPRECATED = (
+    "Frame index search is no longer supported. Always returns an empty list."
+)
+
+
 class FrameCountsFilter(AnnotationCountsFilter):
+    """Deprecated: Frame index search is no longer supported. A non-empty value returns an error."""
     distance: Optional[List[DistanceCountFilter]] = None
 
 # === Frame 필터 ===
 class FrameFilterOptions(CustomBaseModel):
+    """Deprecated: Frame index search is no longer supported. A non-empty value returns an error."""
     index: Optional[NumericRangeFilter] = None
     version_contains: Optional[str] = Field(None, alias="versionContains")
     channels_in: Optional[List[str]] = Field(None, alias="channelsIn")
@@ -303,6 +316,7 @@ class DataSliceFilter(CustomBaseModel):
 
 
 class FrameFilter(CustomBaseModel):
+    """Deprecated: Frame index search is no longer supported. A non-empty value returns an error."""
     conditions: Optional[FrameFilterOptions] = None
     matching_frame_count: Optional[NumericRangeFilter] = Field(None, alias="matchingFrameCount")
 
@@ -310,7 +324,10 @@ class FrameFilter(CustomBaseModel):
 class DataFilter(CustomBaseModel):
     must_filter: Optional[DataFilterOptions] = Field(None, alias="must")
     not_filter: Optional[DataFilterOptions] = Field(None, alias="not")
-    frames: Optional[List[FrameFilter]] = None
+    frames: Optional[List[FrameFilter]] = Field(
+        None,
+        description="Deprecated: " + FRAME_FILTER_DEPRECATED,
+    )
     slice: Optional[DataSliceFilter] = None
 
 
@@ -322,7 +339,7 @@ class DataListFilter(CustomBaseModel):
     - must_filter: AND 조건 (모든 조건이 참이어야 함)
     - not_filter: NOT 조건 (모든 조건이 거짓이어야 함)
     - slice: 특정 슬라이스 내에서 필터링
-    - frames: 프레임 레벨 필터링 (비디오 데이터용)
+    - frames: Deprecated. Frame index search is no longer supported. A non-empty value returns an error.
     
     사용 예시:
         # 기본 필터
@@ -374,7 +391,7 @@ class DataListFilter(CustomBaseModel):
     frames: Optional[List[FrameFilter]] = Field(
         None, 
         alias="frames", 
-        description="프레임 레벨 필터 목록 (비디오 데이터용)"
+        description="Deprecated: " + FRAME_FILTER_DEPRECATED
     )
 
 
@@ -456,3 +473,56 @@ def get_data_list_params(
         "length": length,
         "order_by": _data_list_order_by(),
     }
+
+
+def _has_frame_filter(value: Any) -> bool:
+    """True if ``frames`` holds a value at any depth of a filter (model, dict or list)."""
+    if isinstance(value, CustomBaseModel):
+        value = value.model_dump(by_alias=True, exclude_unset=True)
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            if key == "frames" and item:
+                return True
+            if _has_frame_filter(item):
+                return True
+    elif isinstance(value, (list, tuple)):
+        return any(_has_frame_filter(item) for item in value)
+    return False
+
+
+def frame_deprecation_message(
+    data_filter: Any = None, include_selected_frames: bool = False
+) -> Optional[str]:
+    """Deprecation text for a data call, or ``None`` if it uses no frame search.
+
+    Frame index search is deprecated (C52). The request is not changed: a filter
+    with ``frames`` is still sent and the server answers with an error. Callers
+    pass the result to ``warnings.warn(..., DeprecationWarning, stacklevel=2)``
+    so a call warns at most once.
+    """
+    messages = []
+    if _has_frame_filter(data_filter):
+        messages.append(
+            "DataFilter.frames is deprecated. "
+            + FRAME_FILTER_DEPRECATED
+            + " Remove frames from the filter."
+        )
+    if include_selected_frames:
+        messages.append(
+            "include_selected_frames is deprecated. " + SELECTED_FRAMES_DEPRECATED
+        )
+    return " ".join(messages) if messages else None
+
+
+def warn_frame_deprecation(
+    data_filter: Any = None,
+    include_selected_frames: bool = False,
+    stacklevel: int = 3,
+) -> None:
+    """Emit one ``DeprecationWarning`` for a data call that uses frame search.
+
+    ``stacklevel=3`` points at the caller of the service method that called this.
+    """
+    message = frame_deprecation_message(data_filter, include_selected_frames)
+    if message:
+        warnings.warn(message, DeprecationWarning, stacklevel=stacklevel)
