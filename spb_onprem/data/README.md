@@ -174,7 +174,7 @@ Quick reference:
 - **`must_filter`**: AND conditions (all must match)
 - **`not_filter`**: NOT conditions (none should match)  
 - **`slice`**: Slice-specific filtering with slice ID
-- **`frames`**: Frame-level filtering for video data
+- **`frames`**: **Deprecated.** Frame index search is no longer supported. A non-empty value returns an error. (`FrameFilter`, `FrameFilterOptions`, `FrameCountsFilter` and `include_selected_frames` are deprecated too: Frame index search is no longer supported. Always returns an empty list.) The SDK emits a `DeprecationWarning` when `frames` has a value or `include_selected_frames=True`.
 
 #### 5. Performance Tips
 
