@@ -4,12 +4,12 @@ This module defines the DataService class for handling data-related operations.
 Classes:
     DataService: A service class that provides methods for data management operations.
 """
-import warnings
 from typing import (
     Optional, List, Union,
 )
 
 from spb_onprem.base_service import BaseService
+from spb_onprem._deprecation import warn_deprecated
 from spb_onprem.base_types import (
     Undefined,
     UndefinedType,
@@ -812,11 +812,9 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
-        warnings.warn(
+        warn_deprecated(
             "change_data_status() is deprecated: changing slice data status was removed in server v1.3.0 "
             "(the call fails with a server error). It will be removed in SDK 4.0.",
-            DeprecationWarning,
-            stacklevel=2,
         )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
@@ -862,11 +860,9 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
-        warnings.warn(
+        warn_deprecated(
             "change_data_labeler() is deprecated: changing the slice data labeler was removed in server v1.3.0 "
             "(the call fails with a server error). It will be removed in SDK 4.0.",
-            DeprecationWarning,
-            stacklevel=2,
         )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
@@ -910,11 +906,9 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
-        warnings.warn(
+        warn_deprecated(
             "change_data_reviewer() is deprecated: changing the slice data reviewer was removed in server v1.3.0 "
             "(the call fails with a server error). It will be removed in SDK 4.0.",
-            DeprecationWarning,
-            stacklevel=2,
         )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")

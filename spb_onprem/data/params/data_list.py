@@ -1,23 +1,23 @@
-import warnings
 from typing import Optional, List, Union, Literal
 from pydantic import AliasChoices, model_validator
 from spb_onprem.base_model import CustomBaseModel, Field
 from spb_onprem.data.enums import DataType, DataStatus
 from spb_onprem.exceptions import BadParameterError
+from spb_onprem._deprecation import warn_deprecated
 
 # === 기본 필터 ===
 
 
 def _warn_removed_filters(owner: str, names: List[str]) -> None:
-    """Warn that filters removed in server v1.3.0 were given a value."""
-    for name in names:
-        warnings.warn(
-            f"{owner}.{name} is deprecated: slice data assignee, reviewer and status "
-            "were removed in server v1.3.0 (a query with this filter fails with a server error). "
-            "It will be removed in SDK 4.0.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
+    """Warn once for a filter object whose removed (server v1.3.0) fields are set (not None)."""
+    if not names:
+        return
+    warn_deprecated(
+        f"{owner}: {', '.join(names)} "
+        f"{'is' if len(names) == 1 else 'are'} deprecated. Slice data assignee, reviewer and status "
+        "were removed in server v1.3.0 (a query with these filters fails with a server error). "
+        "They will be removed in SDK 4.0."
+    )
 
 
 class RelativeDateOption(CustomBaseModel):
@@ -306,6 +306,12 @@ class DataSliceCommentFilterOption(CustomBaseModel):
     exists: Optional[bool] = None
 
 class DataSlicePropertiesFilter(CustomBaseModel):
+    """Slice property filter.
+
+    ``status``, ``labeler``, ``reviewer`` and ``assigned_to_user`` are deprecated
+    (removed in server v1.3.0, SDK 4.0 removes them). Giving one a value (not None)
+    emits one DeprecationWarning naming every such field.
+    """
     status: Optional[DataSliceStatusFilterOption] = None
     labeling_round: Optional[NumericRangeFilter] = Field(None, alias="labelingRound")
     labeler: Optional[DataSliceUserFilterOption] = None
@@ -318,7 +324,7 @@ class DataSlicePropertiesFilter(CustomBaseModel):
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts")
 
     @model_validator(mode="after")
-    def _warn_removed_filters(self):
+    def _warn_removed_fields(self):
         # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
         removed = [n for n in ("status", "labeler", "reviewer", "assigned_to_user") if getattr(self, n) is not None]
         _warn_removed_filters("DataSlicePropertiesFilter", removed)

@@ -45,7 +45,7 @@ DataService is the core service for managing individual data items within datase
 > dataset role Collaborator (now Member). The `status`, `labeler`, `reviewer` and
 > `assigned_to_user` filters in `DataSlicePropertiesFilter` and the
 > `assigned_to_user` filter in `DataFilterOptions` warn with `DeprecationWarning`
-> and fail on the server.
+> when given a value (not None), once per filter object, and fail on the server.
 
 ### 4. 🏷️ Annotation Management
 - **update_annotation()** - Update main annotation for data entry
