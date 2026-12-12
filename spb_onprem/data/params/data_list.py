@@ -1,10 +1,24 @@
+import warnings
 from typing import Optional, List, Union, Literal
-from pydantic import AliasChoices
+from pydantic import AliasChoices, model_validator
 from spb_onprem.base_model import CustomBaseModel, Field
 from spb_onprem.data.enums import DataType, DataStatus
 from spb_onprem.exceptions import BadParameterError
 
 # === 기본 필터 ===
+
+
+def _warn_removed_filters(owner: str, names: List[str]) -> None:
+    """Warn that filters removed in server v1.3.0 were given a value."""
+    for name in names:
+        warnings.warn(
+            f"{owner}.{name} is deprecated: slice data assignee, reviewer and status "
+            "were removed in server v1.3.0 (a query with this filter fails with a server error). "
+            "It will be removed in SDK 4.0.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+
 
 class RelativeDateOption(CustomBaseModel):
     """
@@ -256,6 +270,13 @@ class DataFilterOptions(CustomBaseModel):
     assigned_to_user: Optional[str] = Field(None, alias="assignedToUser", description="할당된 사용자")
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts", description="어노테이션 개수 필터")
 
+    @model_validator(mode="after")
+    def _warn_assigned_to_user(self):
+        # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
+        if self.assigned_to_user is not None:
+            _warn_removed_filters("DataFilterOptions", ["assigned_to_user"])
+        return self
+
     # 캡션 필터
     caption_semantic_query: Optional[str] = Field(None, alias="captionSemanticQuery", description="캡션 자연어 검색어 (캡션이 있는 데이터만 대상)")
     caption_exists: Optional[bool] = Field(None, alias="captionExists", description="유효한 캡션 존재 여부")
@@ -295,6 +316,13 @@ class DataSlicePropertiesFilter(CustomBaseModel):
     meta: Optional[MetaFilter] = None
     assigned_to_user: Optional[str] = Field(None, alias="assignedToUser")
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts")
+
+    @model_validator(mode="after")
+    def _warn_removed_filters(self):
+        # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
+        removed = [n for n in ("status", "labeler", "reviewer", "assigned_to_user") if getattr(self, n) is not None]
+        _warn_removed_filters("DataSlicePropertiesFilter", removed)
+        return self
 
 class DataSliceFilter(CustomBaseModel):
     id: str

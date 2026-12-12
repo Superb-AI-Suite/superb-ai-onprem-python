@@ -69,7 +69,7 @@ class ModelDeploymentService(BaseService):
     Creating, updating, stopping, starting, changing the expiry, pinning and
     deleting need a dataset admin (Owner, WorkspaceAdmin or DATASET-ADMIN); another member's delete is
     submitted as AWAITING_APPROVAL. Reading and invoking need a role in the
-    dataset (not Collaborator).
+    dataset (the Collaborator role was replaced by Member in server v1.3.0).
 
     Errors from the platform: ``InvalidInputError`` (BAD_REQUEST, for example not
     a VLM dataset, a model of another definition, or starting a deployment whose
