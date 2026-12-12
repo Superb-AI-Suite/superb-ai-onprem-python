@@ -9,6 +9,7 @@ from typing import (
 )
 
 from spb_onprem.base_service import BaseService
+from spb_onprem._deprecation import warn_deprecated
 from spb_onprem.base_types import (
     Undefined,
     UndefinedType,
@@ -797,6 +798,11 @@ class DataService(BaseService):
     ):
         """Change the status of a data slice.
 
+
+        .. deprecated:: 3.1.0
+            Not supported by server v1.2.0 and later (the call fails with a server error).
+            Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
@@ -806,6 +812,10 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
+        warn_deprecated(
+            "change_data_status() is deprecated: changing slice data status was removed in server v1.2.0 "
+            "(the call fails with a server error). It will be removed in SDK 4.0.",
+        )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
@@ -836,6 +846,11 @@ class DataService(BaseService):
     ):
         """Change the labeler of a data slice.
 
+
+        .. deprecated:: 3.1.0
+            Not supported by server v1.2.0 and later (the call fails with a server error).
+            Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
@@ -845,6 +860,10 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
+        warn_deprecated(
+            "change_data_labeler() is deprecated: changing the slice data labeler was removed in server v1.2.0 "
+            "(the call fails with a server error). It will be removed in SDK 4.0.",
+        )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
@@ -873,6 +892,11 @@ class DataService(BaseService):
     ):
         """Change the reviewer of a data slice.
 
+
+        .. deprecated:: 3.1.0
+            Not supported by server v1.2.0 and later (the call fails with a server error).
+            Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
@@ -882,6 +906,10 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
+        warn_deprecated(
+            "change_data_reviewer() is deprecated: changing the slice data reviewer was removed in server v1.2.0 "
+            "(the call fails with a server error). It will be removed in SDK 4.0.",
+        )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
