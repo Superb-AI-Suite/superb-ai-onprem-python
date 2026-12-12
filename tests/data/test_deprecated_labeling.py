@@ -1,4 +1,4 @@
-"""Slice data assignee, reviewer and status were removed in server v1.3.0.
+"""Slice data assignee, reviewer and status were removed in server v1.2.0.
 
 SDK 3.x keeps the calls and filters and only warns (COMPAT mod2-173-labeling-removed).
 """

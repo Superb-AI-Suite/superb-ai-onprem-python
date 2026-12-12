@@ -800,7 +800,7 @@ class DataService(BaseService):
 
 
         .. deprecated:: 3.1.0
-            Not supported by server v1.3.0 and later (the call fails with a server error).
+            Not supported by server v1.2.0 and later (the call fails with a server error).
             Removed in SDK 4.0.
 
         Args:
@@ -813,7 +813,7 @@ class DataService(BaseService):
             Data: The updated data.
         """
         warn_deprecated(
-            "change_data_status() is deprecated: changing slice data status was removed in server v1.3.0 "
+            "change_data_status() is deprecated: changing slice data status was removed in server v1.2.0 "
             "(the call fails with a server error). It will be removed in SDK 4.0.",
         )
         if dataset_id is None:
@@ -848,7 +848,7 @@ class DataService(BaseService):
 
 
         .. deprecated:: 3.1.0
-            Not supported by server v1.3.0 and later (the call fails with a server error).
+            Not supported by server v1.2.0 and later (the call fails with a server error).
             Removed in SDK 4.0.
 
         Args:
@@ -861,7 +861,7 @@ class DataService(BaseService):
             Data: The updated data.
         """
         warn_deprecated(
-            "change_data_labeler() is deprecated: changing the slice data labeler was removed in server v1.3.0 "
+            "change_data_labeler() is deprecated: changing the slice data labeler was removed in server v1.2.0 "
             "(the call fails with a server error). It will be removed in SDK 4.0.",
         )
         if dataset_id is None:
@@ -894,7 +894,7 @@ class DataService(BaseService):
 
 
         .. deprecated:: 3.1.0
-            Not supported by server v1.3.0 and later (the call fails with a server error).
+            Not supported by server v1.2.0 and later (the call fails with a server error).
             Removed in SDK 4.0.
 
         Args:
@@ -907,7 +907,7 @@ class DataService(BaseService):
             Data: The updated data.
         """
         warn_deprecated(
-            "change_data_reviewer() is deprecated: changing the slice data reviewer was removed in server v1.3.0 "
+            "change_data_reviewer() is deprecated: changing the slice data reviewer was removed in server v1.2.0 "
             "(the call fails with a server error). It will be removed in SDK 4.0.",
         )
         if dataset_id is None:

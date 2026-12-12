@@ -37,11 +37,11 @@ DataService is the core service for managing individual data items within datase
 - **delete_slice_annotation_version()** - Delete specific slice annotation version
 
 #### 3.4 Slice Workflow Management
-- **change_data_status()** - *Deprecated.* Not supported by server v1.3.0 and later; removed in SDK 4.0
-- **change_data_labeler()** - *Deprecated.* Not supported by server v1.3.0 and later; removed in SDK 4.0
-- **change_data_reviewer()** - *Deprecated.* Not supported by server v1.3.0 and later; removed in SDK 4.0
+- **change_data_status()** - *Deprecated.* Not supported by server v1.2.0 and later; removed in SDK 4.0
+- **change_data_labeler()** - *Deprecated.* Not supported by server v1.2.0 and later; removed in SDK 4.0
+- **change_data_reviewer()** - *Deprecated.* Not supported by server v1.2.0 and later; removed in SDK 4.0
 
-> Server v1.3.0 removed slice data assignees, reviewers and status, and the
+> Server v1.2.0 removed slice data assignees, reviewers and status, and the
 > dataset role Collaborator (now Member). The `status`, `labeler`, `reviewer` and
 > `assigned_to_user` filters in `DataSlicePropertiesFilter` and the
 > `assigned_to_user` filter in `DataFilterOptions` warn with `DeprecationWarning`
