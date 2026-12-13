@@ -14,8 +14,8 @@ def _warn_removed_filters(owner: str, names: List[str]) -> None:
         return
     warn_deprecated(
         f"{owner}: {', '.join(names)} "
-        f"{'is' if len(names) == 1 else 'are'} deprecated. Slice data assignee, reviewer and status "
-        "were removed in server v1.2.0 (a query with these filters fails with a server error). "
+        f"{'is' if len(names) == 1 else 'are'} deprecated. Slice data assignee, reviewer, status, labeling round "
+        "and status change time were removed in server v1.2.0 (a query with these filters fails with a server error). "
         "They will be removed in SDK 4.0."
     )
 
@@ -308,8 +308,8 @@ class DataSliceCommentFilterOption(CustomBaseModel):
 class DataSlicePropertiesFilter(CustomBaseModel):
     """Slice property filter.
 
-    ``status``, ``labeler``, ``reviewer`` and ``assigned_to_user`` are deprecated
-    (removed in server v1.2.0, SDK 4.0 removes them). Giving one a value (not None)
+    ``status``, ``labeling_round``, ``labeler``, ``reviewer``, ``status_changed_at``
+    and ``assigned_to_user`` are deprecated (removed in server v1.2.0, SDK 4.0 removes them). Giving one a value (not None)
     emits one DeprecationWarning naming every such field.
     """
     status: Optional[DataSliceStatusFilterOption] = None
@@ -326,7 +326,9 @@ class DataSlicePropertiesFilter(CustomBaseModel):
     @model_validator(mode="after")
     def _warn_removed_fields(self):
         # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
-        removed = [n for n in ("status", "labeler", "reviewer", "assigned_to_user") if getattr(self, n) is not None]
+        removed = [n for n in (
+            "status", "labeling_round", "labeler", "reviewer", "status_changed_at", "assigned_to_user"
+        ) if getattr(self, n) is not None]
         _warn_removed_filters("DataSlicePropertiesFilter", removed)
         return self
 

@@ -41,9 +41,9 @@ DataService is the core service for managing individual data items within datase
 - **change_data_labeler()** - *Deprecated.* Not supported by server v1.2.0 and later; removed in SDK 4.0
 - **change_data_reviewer()** - *Deprecated.* Not supported by server v1.2.0 and later; removed in SDK 4.0
 
-> Server v1.2.0 removed slice data assignees, reviewers and status, and the
-> dataset role Collaborator (now Member). The `status`, `labeler`, `reviewer` and
-> `assigned_to_user` filters in `DataSlicePropertiesFilter` and the
+> Server v1.2.0 removed slice data assignees, reviewers, status, labeling round and status change time, and the
+> dataset role Collaborator (now Member). The `status`, `labeling_round`, `labeler`, `reviewer`,
+> `status_changed_at` and `assigned_to_user` filters in `DataSlicePropertiesFilter` and the
 > `assigned_to_user` filter in `DataFilterOptions` warn with `DeprecationWarning`
 > when given a value (not None), once per filter object, and fail on the server.
 

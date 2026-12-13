@@ -147,3 +147,24 @@ def test_visible_with_python_default_filters_from_main():
     assert "DeprecationWarning" in result.stderr
     assert "assigned_to_user" in result.stderr
     assert "spb_onprem" not in result.stderr.split("DeprecationWarning")[0]
+
+
+def test_labeling_round_and_status_changed_at_filters_warn_only_when_given():
+    # MOD2-172: removed in server v1.2.0 (BAD_REQUEST); SDK 3.x only warns and still serializes them.
+    from spb_onprem.data.params.data_list import NumericRangeFilter, DateTimeRangeFilterOption
+
+    with pytest.warns(DeprecationWarning, match="labeling_round"):
+        f = DataSlicePropertiesFilter(labeling_round=NumericRangeFilter(gte=1))
+    assert f.model_dump(by_alias=True, exclude_none=True)["labelingRound"]["gte"] == 1
+    with pytest.warns(DeprecationWarning, match="status_changed_at"):
+        f = DataSlicePropertiesFilter(status_changed_at=DateTimeRangeFilterOption())
+    assert "statusChangedAt" in f.model_dump(by_alias=True, exclude_none=True)
+    with pytest.warns(DeprecationWarning, match="labeling_round, status_changed_at") as caught:
+        DataSlicePropertiesFilter(
+            labeling_round=NumericRangeFilter(gte=1), status_changed_at=DateTimeRangeFilterOption()
+        )
+    assert len(caught) == 1
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        DataSlicePropertiesFilter(tags=None, labeling_round=None, status_changed_at=None)
