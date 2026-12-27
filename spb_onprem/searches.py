@@ -1,4 +1,7 @@
 # Filters
+# Deprecated (C52): FrameCountsFilter, FrameFilterOptions and FrameFilter, and
+# DataFilter.frames. Frame index search is no longer supported. A non-empty
+# value returns an error. They stay exported for compatibility.
 from .data.params.data_list import (
     DateTimeRangeFilterOption,
     RelativeDateOption,

@@ -28,6 +28,7 @@ from .enums import (
 from .params import (
     DataListFilter,
     deletion_data_filter,
+    warn_frame_deprecation,
 )
 from spb_onprem.activities.deletion import (
     DeletionActivityType,
@@ -114,14 +115,16 @@ class DataService(BaseService):
         Args:
             dataset_id (str): The dataset id.
             data_filter (Optional[DataListFilter]): The filter to apply to the data.
+                ``frames`` is deprecated: Frame index search is no longer supported. A non-empty value returns an error.
             cursor (Optional[str]): The cursor to use for pagination.
             length (int): The length of the data to retrieve.
-            include_selected_frames (bool): If True, returns selected frames as 4th element in tuple. Defaults to False.
+            include_selected_frames (bool): Deprecated: Frame index search is no longer supported. Always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
 
         Returns:
             tuple: A tuple containing the data, the next cursor, the total count of data, 
                    and optionally selected_frames (if include_selected_frames=True).
         """
+        warn_frame_deprecation(data_filter, include_selected_frames)
         if length > 50:
             raise ValueError("Length must be less than or equal to 50.")
 
@@ -168,14 +171,16 @@ class DataService(BaseService):
         Args:
             dataset_id (str): The dataset id.
             data_filter (Optional[DataListFilter]): The filter to apply to the data.
+                ``frames`` is deprecated: Frame index search is no longer supported. A non-empty value returns an error.
             cursor (Optional[str]): The cursor to use for pagination.
             length (int): The length of the data to retrieve.
-            include_selected_frames (bool): If True, returns selected frames as 4th element in tuple. Defaults to False.
+            include_selected_frames (bool): Deprecated: Frame index search is no longer supported. Always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
 
         Returns:
             tuple: A tuple containing the data, the next cursor, the total count of data,
                    and optionally selected_frames (if include_selected_frames=True).
         """
+        warn_frame_deprecation(data_filter, include_selected_frames)
         if length > 50:
             raise ValueError("Length must be less than or equal to 50.")
 
@@ -351,6 +356,7 @@ class DataService(BaseService):
         """
         require_id(dataset_id, "dataset_id")
         require_id(slice_id, "slice_id")
+        warn_frame_deprecation(data_filter)
         parameters = {
             "dataset_id": dataset_id,
             "slice_id": slice_id,
@@ -429,6 +435,7 @@ class DataService(BaseService):
             ActivityHistory: The started activity.
         """
         require_id(dataset_id, "dataset_id")
+        warn_frame_deprecation(data_filter)
         parameters = {
             "dataset_id": dataset_id,
             "data_filter": deletion_data_filter(
