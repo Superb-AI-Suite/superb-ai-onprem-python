@@ -111,12 +111,12 @@ filter = DataListFilter(
     )
 )
 
-# Filter by slice status
+# Filter by slice tags
 filter = DataListFilter(
     slice={
         "id": "slice-123",
         "must": {
-            "status": {"in": ["LABELED", "REVIEWED"]}
+            "tags": {"hasAny": ["night", "rain"]}
         }
     }
 )
@@ -189,7 +189,7 @@ Quick reference:
 - **`must_filter`**: AND conditions (all must match)
 - **`not_filter`**: NOT conditions (none should match)  
 - **`slice`**: Slice-specific filtering with slice ID
-- **`frames`**: **Deprecated.** Frame index search is no longer supported. A non-empty value returns an error. (`FrameFilter`, `FrameFilterOptions`, `FrameCountsFilter` and `include_selected_frames` are deprecated too: Frame index search is no longer supported. Always returns an empty list.) The SDK emits a `DeprecationWarning` when `frames` has a value or `include_selected_frames=True`.
+- **`frames`**: **Deprecated.** Frame index search is no longer supported. A non-empty value returns an error. (`FrameFilter`, `FrameFilterOptions` and `FrameCountsFilter` are deprecated too, and so is `include_selected_frames`, which always returns an empty list.) The SDK emits a `DeprecationWarning` when `frames` has a value or `include_selected_frames=True`.
 
 #### 5. Performance Tips
 

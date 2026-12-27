@@ -1,3 +1,6 @@
+import warnings
+from unittest.mock import Mock
+
 import pytest
 from pydantic import ValidationError
 
@@ -11,6 +14,7 @@ from spb_onprem.data.params import (
     get_data_id_list_params,
     get_data_list_params,
 )
+from spb_onprem.data.service import DataService
 
 
 def dump_filter(payload):
@@ -148,3 +152,40 @@ def test_meta_exists_needs_key_and_exists(value):
 def test_meta_exists_filter_is_exported_like_the_others(module):
     assert "MetaExistsFilter" in module.__all__
     assert module.MetaExistsFilter is MetaExistsFilter
+
+
+def _build_and_send(method, payload):
+    """Build the filter, send it with a DataService method: the sent filter and the DeprecationWarning texts."""
+    service = DataService()
+    service.request_gql = Mock(return_value={"data": [], "next": None, "totalCount": 0})
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        getattr(service, method)("dataset-1", data_filter=DataListFilter.model_validate(payload))
+    texts = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
+    return service.request_gql.call_args[0][1]["filter"], texts
+
+
+@pytest.mark.parametrize("method", ["get_data_list", "get_data_id_list"])
+def test_meta_exists_with_deprecated_conditions_is_sent_whole_and_warns_once_each(method):
+    payload = {
+        "must": {"meta": {"exists": [{"key": "camera", "exists": False}]}},
+        "slice": {"id": "slice-1", "must": {"labelingRound": {"gte": 1}}},
+        "frames": [{"conditions": {"channelsIn": ["cam"]}}],
+    }
+    sent, texts = _build_and_send(method, payload)
+
+    assert sent == payload
+    assert len(texts) == 2
+    assert sum("labeling_round is deprecated" in text for text in texts) == 1
+    assert sum("DataFilter.frames is deprecated" in text for text in texts) == 1
+
+
+@pytest.mark.parametrize("method", ["get_data_list", "get_data_id_list"])
+def test_meta_conditions_alone_do_not_warn(method):
+    meta = {
+        "keyword": [{"key": "weather", "equals": "rain"}],
+        "exists": [{"key": "camera", "exists": True}],
+    }
+    payload = {"must": {"meta": meta}, "slice": {"id": "slice-1", "must": {"meta": meta}}}
+
+    assert _build_and_send(method, payload) == (payload, [])

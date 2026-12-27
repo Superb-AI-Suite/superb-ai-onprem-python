@@ -413,7 +413,7 @@ class DataListFilter(CustomBaseModel):
         DataListFilter(
             slice={
                 "id": "slice-123",
-                "must": {"status": {"in": ["LABELED"]}}
+                "must": {"tags": {"hasAny": ["night"]}}
             }
         )
         
