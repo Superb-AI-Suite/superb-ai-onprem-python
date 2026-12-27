@@ -18,7 +18,7 @@ DataService is the core service for managing individual data items within datase
 
 ### 2. ✏️ Data Management
 - **create_data()** - Create a new data entry in the dataset
-- **update_data()** - Update data entry key or metadata (no caption since 3.0.0)
+- **update_data()** - Update data entry key or metadata (no caption since 3.0.0). `annotation_stats` is *deprecated*: server v1.2.0 and later ignores it; removed in SDK 4.0
 - **update_data_caption()** - Set the caption (`None` = no caption yet, `""` = checked with nothing to write, new in 3.0.0; replaces `update_data(caption=...)`)
 - **delete_data()** - Start a DELETE_DATA activity that deletes data entries and their files (one id, `data_ids` or `data_filter`; since 2.0.0)
 
@@ -28,7 +28,10 @@ DataService is the core service for managing individual data items within datase
 - **remove_data_from_slice()** - Start a REMOVE_DATA_FROM_SLICE activity that takes data out of a slice, no files deleted (one id, `data_ids` or `data_filter`; since 2.0.0)
 
 #### 3.2 Slice Data Management
-- **update_data_slice()** - Update data entry metadata within a slice
+- **update_data_slice()** - Update data entry metadata within a slice. `annotation_stats` is *deprecated*: server v1.2.0 and later ignores it; removed in SDK 4.0
+
+> Server v1.2.0 and later computes annotation counts from the latest annotation. `update_data()` and
+> `update_data_slice()` warn with `DeprecationWarning` when `annotation_stats` is given (also `None` or `[]`), once per call.
 
 #### 3.3 Slice Annotation Management
 - **update_slice_annotation()** - Update annotation for data in a specific slice
@@ -190,6 +193,7 @@ Quick reference:
 - **`not_filter`**: NOT conditions (none should match)  
 - **`slice`**: Slice-specific filtering with slice ID
 - **`frames`**: **Deprecated.** Frame index search is no longer supported. A non-empty value returns an error. (`FrameFilter`, `FrameFilterOptions` and `FrameCountsFilter` are deprecated too, and so is `include_selected_frames`, which always returns an empty list.) The SDK emits a `DeprecationWarning` when `frames` has a value or `include_selected_frames=True`.
+- **`annotation_counts`**: `group` and `sub_class` are **deprecated.** Server v1.2.0 and later returns an error when one of them has a value. `AnnotationCountsFilter` emits a `DeprecationWarning` when one is given a value (not `None` or an empty list), once per filter object. `annotation_type` and `annotation_class` work as before.
 
 #### 5. Performance Tips
 

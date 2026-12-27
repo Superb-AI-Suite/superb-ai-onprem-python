@@ -221,10 +221,26 @@ class DistanceCountFilter(CustomBaseModel):
 
 
 class AnnotationCountsFilter(CustomBaseModel):
+    """Annotation count filter.
+
+    .. deprecated:: 3.1.0
+        ``group`` and ``sub_class``: server v1.2.0 and later returns an error when one of them has a value.
+        Giving one a value (not None or an empty list) emits one DeprecationWarning naming every such field.
+    """
     annotation_type: Optional[List[CountFilter]] = Field(None, alias="type")
     annotation_class: Optional[List[CountFilter]] = Field(None, alias="class")
     group: Optional[List[CountFilter]] = None
     sub_class: Optional[List[CountFilter]] = Field(None, alias="subClass")
+
+    def model_post_init(self, context: Any) -> None:
+        # Not a model_validator: pydantic runs that again each time this object is put in another filter.
+        names = [name for name in ("group", "sub_class") if getattr(self, name)]
+        if names:
+            warn_deprecated(
+                f"{type(self).__name__}: {', '.join(names)} {'is' if len(names) == 1 else 'are'} deprecated. "
+                "Annotation group and sub class counts are no longer supported: server v1.2.0 and later returns an "
+                "error for a query with these filters. Remove them from the filter."
+            )
 
 
 #: Deprecation text (C52-2) for the frame index search types and fields.

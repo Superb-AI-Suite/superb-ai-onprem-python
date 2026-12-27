@@ -39,6 +39,12 @@ from spb_onprem.activities.deletion import (
 from spb_onprem.activities.entities import ActivityHistory
 from spb_onprem.exceptions import BadParameterError
 
+_ANNOTATION_STATS_DEPRECATED = (
+    "annotation_stats is deprecated. Server v1.2.0 and later ignores this value; counts are computed by the server "
+    "from the latest annotation. It will be removed in SDK 4.0."
+)
+
+
 class DataService(BaseService):
     """
     Service class for handling data-related operations.
@@ -251,17 +257,23 @@ class DataService(BaseService):
 
         Since 3.0.0 this does not change the caption. Use ``update_data_caption``.
 
+        .. deprecated:: 3.1.0
+            ``annotation_stats``: server v1.2.0 and later ignores this value; counts are computed by the
+            server from the latest annotation. Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
             key (Union[str, UndefinedType], optional): The key of the data. Defaults to Undefined.
             meta (Union[List[DataMeta], UndefinedType], optional): The meta data. Defaults to Undefined.
             annotation_stats (Union[Optional[List[DataAnnotationStat]], UndefinedType], optional):
-                The annotation stats. Defaults to Undefined.
+                Deprecated: server v1.2.0 and later ignores this value. The annotation stats. Defaults to Undefined.
 
         Returns:
             Data: The updated data.
         """
+        if annotation_stats is not Undefined:
+            warn_deprecated("update_data(): " + _ANNOTATION_STATS_DEPRECATED)
         response = self.request_gql(
             Queries.UPDATE,
             variables=Queries.UPDATE["variables"](
@@ -952,15 +964,23 @@ class DataService(BaseService):
     ):
         """Update the metadata of a data slice.
 
+        .. deprecated:: 3.1.0
+            ``annotation_stats``: server v1.2.0 and later ignores this value; counts are computed by the
+            server from the latest annotation. Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
             slice_id (str): The slice id.
             meta (dict): The meta of the data slice.
+            annotation_stats (Union[Optional[List[DataAnnotationStat]], UndefinedType], optional):
+                Deprecated: server v1.2.0 and later ignores this value. The annotation stats. Defaults to Undefined.
 
         Returns:
             Data: The updated data.
         """
+        if annotation_stats is not Undefined:
+            warn_deprecated("update_data_slice(): " + _ANNOTATION_STATS_DEPRECATED)
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
