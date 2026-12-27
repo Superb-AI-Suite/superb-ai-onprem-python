@@ -124,7 +124,7 @@ general meaning are also the general SDK error:
 | HTTP | `code` | Also |
 | --- | --- | --- |
 | 400, 413, 415, 422 | `INVALID_INPUT`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `UNPROCESSABLE` | `InvalidInputError` |
-| 403 | `FORBIDDEN` (Collaborator, or not in the dataset) | `ForbiddenError` |
+| 403 | `FORBIDDEN` (no role in the dataset) | `ForbiddenError` |
 | 404 | `NOT_FOUND` | `NotFoundError` |
 | 409 / 503 | `NOT_READY` (not READY) / `BUSY`, `NOT_READY` (server loading or busy, see `retry_after`) | `ConflictError` |
 | 401, 500, 502, 503, 504 | `UNAUTHENTICATED`, `INTERNAL_ERROR`, `UPSTREAM_UNAVAILABLE`, `ENDPOINT_TOKEN_UNAVAILABLE`, `TIMEOUT` | — |
