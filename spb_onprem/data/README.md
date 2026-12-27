@@ -96,6 +96,15 @@ filter = DataListFilter(
     )
 )
 
+# Filter by whether a meta key is present (new in 3.1.0)
+filter = DataListFilter(
+    must_filter=DataFilterOptions(
+        meta={
+            "exists": [{"key": "camera", "exists": False}]  # data without the key "camera"
+        }
+    )
+)
+
 # Filter by slice status
 filter = DataListFilter(
     slice={

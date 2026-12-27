@@ -2531,11 +2531,25 @@ type MetaDistributionResponse {
 }
 
 """
+Filter by whether a meta key is present. The value type does not matter, and values that are too long to search still count as present.
+"""
+input MetaExistsFilter {
+  """true matches data that has the key, false matches data that does not."""
+  exists: Boolean!
+
+  """The key of the meta field."""
+  key: String!
+}
+
+"""
 A container for various meta field filters, matching the new index structure.
 """
 input MetaFilter {
   """Filter by date meta fields (meta.date.*)."""
   date: [DateMetaFilter!]
+
+  """Filter by whether meta keys are present."""
+  exists: [MetaExistsFilter!]
 
   """Filter by keyword meta fields (meta.keyword.*)."""
   keyword: [KeywordMetaFilter!]

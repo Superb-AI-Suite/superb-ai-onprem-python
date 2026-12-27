@@ -160,6 +160,21 @@ class MiscMetaFilter(CustomBaseModel):
     equals: str = Field(..., description="정확한 값")
 
 
+class MetaExistsFilter(CustomBaseModel):
+    """
+    메타데이터 키 존재 여부 필터 (값의 타입은 가리지 않음)
+    
+    사용 예시:
+        # 키가 있는 데이터
+        {"key": "camera", "exists": True}
+        
+        # 키가 없는 데이터
+        {"key": "camera", "exists": False}
+    """
+    key: str = Field(..., description="메타데이터 키 이름")
+    exists: bool = Field(..., description="True면 키가 있는 데이터, False면 키가 없는 데이터")
+
+
 class MetaFilter(CustomBaseModel):
     """
     메타데이터 필터 컨테이너
@@ -169,13 +184,15 @@ class MetaFilter(CustomBaseModel):
             "num": [{"key": "confidence", "range": {"gte": 0.8}}],
             "keyword": [{"key": "category", "equals": "vehicle"}],
             "date": [{"key": "capture_date", "range": {"from": "2025-01-01T00:00:00Z"}}],
-            "misc": [{"key": "custom", "equals": "value"}]
+            "misc": [{"key": "custom", "equals": "value"}],
+            "exists": [{"key": "camera", "exists": True}]
         }
     """
     num: Optional[List[NumberMetaFilter]] = Field(None, description="숫자형 메타데이터 필터 목록")
     keyword: Optional[List[KeywordMetaFilter]] = Field(None, description="키워드형 메타데이터 필터 목록")
     date: Optional[List[DateMetaFilter]] = Field(None, description="날짜형 메타데이터 필터 목록")
     misc: Optional[List[MiscMetaFilter]] = Field(None, description="기타 메타데이터 필터 목록")
+    exists: Optional[List[MetaExistsFilter]] = Field(None, description="메타데이터 키 존재 여부 필터 목록")
 
 # === Count 필터 ===
 class CountFilter(CustomBaseModel):

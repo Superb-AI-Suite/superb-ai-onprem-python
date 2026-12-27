@@ -87,6 +87,18 @@ class TestDataService:
             "must": {"keyContains": "sample_", "typeIn": ["SUPERB_IMAGE"]}
         }
 
+    @pytest.mark.parametrize("payload", [
+        {"must": {"meta": {"exists": [{"key": "camera", "exists": False}]}}},
+        {"slice": {"id": "slice-1", "must": {"meta": {"exists": [{"key": "camera", "exists": True}]}}}},
+    ])
+    def test_delete_data_with_model_filter_keeps_meta_exists(self, payload):
+        """A condition lost in DataListFilter would delete more data (MOD2-244)."""
+        self.data_service.delete_data(
+            dataset_id="dataset-123", data_filter=DataListFilter.model_validate(payload)
+        )
+
+        assert self._sent()["parameters"]["data_filter"] == payload
+
     def test_delete_data_with_dict_filter_is_sent_as_is(self):
         """A dict filter is sent unchanged (the server rejects unknown fields)."""
         data_filter = {"must": {"keyContains": "sample_"}, "not": {"idIn": ["keep"]}}

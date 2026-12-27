@@ -256,6 +256,24 @@ To change other fields and the caption, call `update_data` and `update_data_capt
 the other. The platform must have the same change (`updateDataCaption`,
 `datasetCaptionSettings`); 3.0.0 does not work with an older platform for these calls.
 
+## 🔎 Filtering by whether a meta key is present (new in 3.1.0)
+
+`MetaFilter.exists` takes a list of `MetaExistsFilter(key, exists)`: `exists=True` selects data
+that has the meta key, `exists=False` data that does not. The value type does not matter. It works
+in the data conditions and in the `slice` conditions (the meta of the data in that slice).
+
+```python
+from spb_onprem import DataFilterOptions, DataListFilter, MetaExistsFilter, MetaFilter
+
+no_camera = DataListFilter(
+    must_filter=DataFilterOptions(meta=MetaFilter(exists=[MetaExistsFilter(key="camera", exists=False)]))
+)
+```
+
+Up to 3.0.0, `DataListFilter.model_validate` dropped `meta.exists` without an error, so a filter
+made in the web app selected more data than it should. Filters that do not use `exists` are sent as
+before; a platform without this condition (v1.1.0 and older) rejects a filter that uses it.
+
 ## 📚 Module Documentation
 
 ### 🏗️ Core Modules
