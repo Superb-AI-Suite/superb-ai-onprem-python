@@ -28,6 +28,16 @@ class BadRequestParameterError(BadRequestError):
     pass
 
 
+class UnsupportedByServerError(BadRequestError):
+    """The platform server does not offer this operation, so nothing was sent.
+
+    For example, a server with the Activity API does not create, update or
+    delete activity definitions or read task logs yet; the SDK raises this
+    instead of calling the older job API, whose records are kept elsewhere.
+    """
+    pass
+
+
 class ResponseError(BaseSDKError):
     pass
 

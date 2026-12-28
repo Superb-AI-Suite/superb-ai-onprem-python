@@ -464,3 +464,301 @@ class Queries:
         ''',
         "variables": update_activity_history_params,
     }
+
+
+def _activity_history_variables(job_variables: dict) -> dict:
+    """``jobHistory`` variables as ``activityHistory`` variables."""
+    return {
+        "datasetId": job_variables["dataset_id"],
+        "id": job_variables["job_history_id"],
+    }
+
+
+def _activity_histories_variables(job_variables: dict) -> dict:
+    """``jobHistories`` variables as ``activityHistories`` variables (``jobIdIn`` is ``activityIdIn``)."""
+    variables = dict(job_variables)
+    filter_ = variables.get("filter")
+    if isinstance(filter_, dict):
+        filter_ = dict(filter_)
+        for part in ("must", "not"):
+            options = filter_.get(part)
+            if isinstance(options, dict) and "jobIdIn" in options:
+                options = dict(options)
+                options["activityIdIn"] = options.pop("jobIdIn")
+                filter_[part] = options
+        variables["filter"] = filter_
+    return variables
+
+
+def _start_activity_variables(job_variables: dict) -> dict:
+    """``startJob`` variables as ``startActivity`` variables (``jobType`` is ``activityType``)."""
+    variables = dict(job_variables)
+    if "jobType" in variables:
+        variables["activityType"] = variables.pop("jobType")
+    return variables
+
+
+def _same_variables(job_variables: dict) -> dict:
+    return dict(job_variables)
+
+
+def _task_variables(job_variables: dict) -> dict:
+    """``jobHistoryTask*`` variables as ``activityHistoryTask*`` variables (``jobHistoryId`` is ``activityHistoryId``)."""
+    variables = dict(job_variables)
+    input_ = variables.get("input")
+    if isinstance(input_, dict) and "jobHistoryId" in input_:
+        input_ = dict(input_)
+        variables["input"] = {"activityHistoryId": input_.pop("jobHistoryId"), **input_}
+    return variables
+
+
+class ActivityApiSchemas:
+    """Selections for the Activity API.
+
+    ``jobId: activityId`` puts the run's activity ID where the job API puts
+    it, so ``ActivityHistory.activity_id`` is filled the same way.
+    """
+    ACTIVITY = Schemas.ACTIVITY
+    TASK_MONITORING = Schemas.TASK_MONITORING
+    TASK_DETAIL = Schemas.TASK_DETAIL
+    TASK_RENDERED_TEMPLATES = Schemas.TASK_RENDERED_TEMPLATES
+    TASK_LOG_CHUNK = Schemas.TASK_LOG_CHUNK
+    TASK_LOG_DOWNLOAD = Schemas.TASK_LOG_DOWNLOAD
+    ACTIVITY_HISTORY = '''
+        id
+        jobId: activityId
+        status
+        datasetId
+        parameters
+        progress
+        createdAt
+        createdBy
+        updatedAt
+        updatedBy
+        meta
+    '''
+
+    ACTIVITY_PAGE = f'''
+        activities {{
+            {ACTIVITY}
+        }}
+        next
+        totalCount
+    '''
+
+    ACTIVITY_HISTORY_PAGE = f'''
+        activityHistories {{
+            {ACTIVITY_HISTORY}
+        }}
+        next
+        totalCount
+    '''
+
+
+class ActivityApiQueries:
+    '''
+    The Activity API counterparts of ``Queries`` for servers that have it.
+
+    Each ``from_job_variables`` turns the variables ``Queries`` builds (and
+    checks) for the job API into the variables of the Activity document.
+    The Activity API has no counterpart of createJob, updateJob or deleteJob yet.
+    '''
+
+    GET_ACTIVITIES = {
+        "name": "activities",
+        "items": "activities",
+        "query": f'''
+            query activities(
+                $filter: ActivityFilter,
+                $cursor: String,
+                $length: Int
+                $orderBy: ActivityOrderBy
+            ) {{
+                activities(
+                    filter: $filter,
+                    cursor: $cursor,
+                    length: $length,
+                    orderBy: $orderBy
+                ) {{
+                    {ActivityApiSchemas.ACTIVITY_PAGE}
+                }}
+            }}
+        ''',
+        "from_job_variables": _same_variables,
+    }
+
+    GET_ACTIVITY = {
+        "name": "activity",
+        "query": f'''
+            query activity(
+                $name: String,
+                $id: ID
+            ) {{
+                activity(name: $name, id: $id) {{
+                    {ActivityApiSchemas.ACTIVITY}
+                }}
+            }}
+        ''',
+        "from_job_variables": _same_variables,
+    }
+
+    GET_ACTIVITY_HISTORY = {
+        "name": "activityHistory",
+        "query": f'''
+            query activityHistory(
+                $datasetId: ID,
+                $id: ID!
+            ) {{
+                activityHistory(datasetId: $datasetId, id: $id) {{
+                    {ActivityApiSchemas.ACTIVITY_HISTORY}
+                }}
+            }}
+        ''',
+        "from_job_variables": _activity_history_variables,
+    }
+
+    GET_ACTIVITY_HISTORIES = {
+        "name": "activityHistories",
+        "items": "activityHistories",
+        "query": f'''
+            query activityHistories(
+                $datasetId: ID!,
+                $filter: ActivityHistoryFilter,
+                $orderBy: ActivityHistoryOrderBy,
+                $cursor: String,
+                $length: Int
+            ) {{
+                activityHistories(
+                    datasetId: $datasetId,
+                    filter: $filter,
+                    orderBy: $orderBy,
+                    cursor: $cursor,
+                    length: $length
+                ) {{
+                    {ActivityApiSchemas.ACTIVITY_HISTORY_PAGE}
+                }}
+            }}
+        ''',
+        "from_job_variables": _activity_histories_variables,
+    }
+
+    START_ACTIVITY = {
+        "name": "startActivity",
+        "query": f'''
+            mutation startActivity(
+                $id: ID,
+                $activityType: String,
+
+                $datasetId: ID,
+                $sliceId: ID,
+                $parameters: JSONObject,
+                $progress: JSONObject,
+                $meta: JSONObject
+            ) {{
+                startActivity(
+                    id: $id,
+                    activityType: $activityType,
+                    datasetId: $datasetId,
+                    sliceId: $sliceId,
+                    parameters: $parameters,
+                    progress: $progress,
+                    meta: $meta
+                ) {{
+                    {ActivityApiSchemas.ACTIVITY_HISTORY}
+                }}
+            }}
+        ''',
+        "from_job_variables": _start_activity_variables,
+    }
+
+    UPDATE_ACTIVITY_HISTORY = {
+        "name": "updateActivityHistory",
+        "query": f'''
+            mutation updateActivityHistory(
+                $id: ID!,
+                $status: ActivityStatus,
+                $progress: JSONObject,
+                $meta: JSONObject
+            ) {{
+                updateActivityHistory(
+                    id: $id,
+                    status: $status,
+                    progress: $progress,
+                    meta: $meta
+                ) {{
+                    {ActivityApiSchemas.ACTIVITY_HISTORY}
+                }}
+            }}
+        ''',
+        "from_job_variables": _same_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_MONITORING = {
+        "name": "activityHistoryTaskMonitoring",
+        "query": f'''
+            query activityHistoryTaskMonitoring(
+                $input: ActivityHistoryTaskMonitoringInput!
+            ) {{
+                activityHistoryTaskMonitoring(input: $input) {{
+                    {ActivityApiSchemas.TASK_MONITORING}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_DETAIL = {
+        "name": "activityHistoryTaskDetail",
+        "query": f'''
+            query activityHistoryTaskDetail(
+                $input: ActivityHistoryTaskDetailInput!
+            ) {{
+                activityHistoryTaskDetail(input: $input) {{
+                    {ActivityApiSchemas.TASK_DETAIL}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES = {
+        "name": "activityHistoryTaskRenderedTemplates",
+        "query": f'''
+            query activityHistoryTaskRenderedTemplates(
+                $input: ActivityHistoryTaskRenderedTemplatesInput!
+            ) {{
+                activityHistoryTaskRenderedTemplates(input: $input) {{
+                    {ActivityApiSchemas.TASK_RENDERED_TEMPLATES}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_LOG = {
+        "name": "activityHistoryTaskLog",
+        "query": f'''
+            query activityHistoryTaskLog(
+                $input: ActivityHistoryTaskLogInput!
+            ) {{
+                activityHistoryTaskLog(input: $input) {{
+                    {ActivityApiSchemas.TASK_LOG_CHUNK}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }
+
+    GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD = {
+        "name": "activityHistoryTaskLogDownload",
+        "query": f'''
+            query activityHistoryTaskLogDownload(
+                $input: ActivityHistoryTaskLogDownloadInput!
+            ) {{
+                activityHistoryTaskLogDownload(input: $input) {{
+                    {ActivityApiSchemas.TASK_LOG_DOWNLOAD}
+                }}
+            }}
+        ''',
+        "from_job_variables": _task_variables,
+    }

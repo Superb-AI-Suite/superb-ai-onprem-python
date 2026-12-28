@@ -220,6 +220,36 @@ while True:
   down, so a run can show up twice; page with `oldest_first=True` to see each once. When
   the number of runs is a multiple of `length`, the last page is empty.
 
+## 🔀 Activity API and Job API
+
+Newer platform servers keep activity runs in their own tables and serve them
+through the Activity API (`startActivity`, `activityHistory`,
+`activityHistories`, `updateActivityHistory`, `activity`, `activities`,
+`activityHistoryTask*`). Older
+servers have only the job API (`startJob`, `jobHistory`, ...). The functions of
+`ActivityService` keep their names, arguments and return types on both.
+
+- The SDK checks once per server (GraphQL endpoint) and process which API the
+  server has, with the query `activities(length: 1) { totalCount }`. Only a
+  GraphQL validation error saying the server has no `activities` field means
+  "job API". Any other failure of the check (credentials, permission, network,
+  HTTP 5xx) is raised and the check runs again on the next call.
+- `start_activity`, `get_activity_history`, `get_activity_histories`,
+  `update_activity_history_status`, `update_activity_history_progress`,
+  `get_activity`, `get_activities`, `wait_for_activity`, the five
+  `get_activity_history_task_*` functions (task monitoring, detail, rendered
+  templates, log, log download) and the delete functions that start a deletion
+  activity use the Activity API when the server has it, and the job API
+  otherwise. `ActivityHistory.activity_id` holds the run's `activityId` or
+  `jobId`.
+- The Activity API does not create, update or delete activity definitions
+  yet. On such a server `create_activity`, `update_activity` and
+  `delete_activity` raise `spb_onprem.exceptions.UnsupportedByServerError`
+  instead of calling the job API, whose records are kept apart. On an older
+  server they work as before.
+- After a server upgrade, a long-running process can drop what it remembered
+  with `spb_onprem.activities.api_support.forget_activity_api_checks()`.
+
 ## 🔗 Related Services
 
 - **[📊 Data Service](../data/README.md)** - Manage data items processed by activities

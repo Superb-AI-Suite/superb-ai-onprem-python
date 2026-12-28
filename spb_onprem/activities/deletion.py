@@ -34,7 +34,8 @@ from pydantic import BaseModel
 from spb_onprem.exceptions import BadDeletionTargetError, BadParameterError
 
 from .entities import ActivityHistory
-from .queries import Queries
+from .api_support import request_activity_or_job
+from .queries import ActivityApiQueries, Queries
 
 
 class DeletionActivityType(str, Enum):
@@ -233,7 +234,10 @@ def start_deletion_activity(
     parameters: dict,
     slice_id: Optional[str] = None,
 ) -> ActivityHistory:
-    """Start a deletion activity with ``startJob`` through ``service``.
+    """Start a deletion activity through ``service``.
+
+    It is sent as ``startActivity`` when the server has the Activity API and
+    as ``startJob`` otherwise (see ``api_support``), as ``start_activity`` is.
 
     Args:
         service (BaseService): The service whose ``request_gql`` sends the request.
@@ -249,8 +253,10 @@ def start_deletion_activity(
         ActivityHistory: The started activity. Its status is PENDING, or
         AWAITING_APPROVAL when the request needs a dataset admin's approval.
     """
-    response = service.request_gql(
+    _, response = request_activity_or_job(
+        service,
         Queries.START_ACTIVITY,
+        ActivityApiQueries.START_ACTIVITY,
         Queries.START_ACTIVITY["variables"](
             dataset_id=dataset_id,
             activity_type=DeletionActivityType(activity_type).value,

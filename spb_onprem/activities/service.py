@@ -25,12 +25,25 @@ from .params import (
     ActivitiesFilter,
 )
 from .queries import (
+    ActivityApiQueries,
     Queries,
+)
+from .api_support import (
+    request_activity_or_job,
+    require_job_api,
 )
 
 
 class ActivityService(BaseService):
-    """Service class for handling activity-related operations."""
+    """Service class for handling activity-related operations.
+
+    A platform server has either the Activity API or the older job API (see
+    ``spb_onprem.activities.api_support``). The SDK checks which one once per
+    server and process, and the functions here send that API's documents with
+    the same arguments and return values. On a server with the Activity API,
+    ``create_activity``, ``update_activity`` and ``delete_activity`` raise
+    ``UnsupportedByServerError``: that API does not offer them yet.
+    """
     
     def create_activity(
         self,
@@ -60,20 +73,22 @@ class ActivityService(BaseService):
             parameter_schema (Optional[List[ActivitySchema]]): The parameter schema of the activity to create.
             settings (Optional[dict]): The settings of the activity to create.
             meta (Optional[dict]): The meta of the activity to create.
+
+        Raises:
+            UnsupportedByServerError: The server has the Activity API.
         """
-        response = self.request_gql(
-            Queries.CREATE_ACTIVITY,
-            Queries.CREATE_ACTIVITY["variables"](
-                activity_type=activity_type,
-                name=name,
-                dataset_id=dataset_id,
-                description=description,
-                progress_schema=progress_schema,
-                parameter_schema=parameter_schema,
-                settings=settings,
-                meta=meta,
-            )
+        variables = Queries.CREATE_ACTIVITY["variables"](
+            activity_type=activity_type,
+            name=name,
+            dataset_id=dataset_id,
+            description=description,
+            progress_schema=progress_schema,
+            parameter_schema=parameter_schema,
+            settings=settings,
+            meta=meta,
         )
+        require_job_api(self, "create_activity")
+        response = self.request_gql(Queries.CREATE_ACTIVITY, variables)
         return Activity.model_validate(response)
     
     def get_activities(
@@ -102,16 +117,18 @@ class ActivityService(BaseService):
         Returns:
             Tuple[List[Activity], Optional[str], int]: A tuple containing the activities, the next cursor, and the total count of activities.
         """
-        response = self.request_gql(
+        query, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITIES,
+            ActivityApiQueries.GET_ACTIVITIES,
             Queries.GET_ACTIVITIES["variables"](
                 dataset_id=dataset_id,
                 activity_filter=activity_filter,
                 cursor=cursor,
                 length=length,
-            )
+            ),
         )
-        activities_dict = response.get("jobs", [])
+        activities_dict = response.get(query.get("items", "jobs"), [])
         return (
             [Activity.model_validate(activity_dict) for activity_dict in activities_dict],
             response.get("next"),
@@ -133,13 +150,15 @@ class ActivityService(BaseService):
         Returns:
             Activity: The activity object.
         """
-        response = self.request_gql(
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY,
+            ActivityApiQueries.GET_ACTIVITY,
             Queries.GET_ACTIVITY["variables"](
                 activity_id=activity_id,
                 activity_name=activity_name,
                 dataset_id=dataset_id,
-            )
+            ),
         )
         return Activity.model_validate(response)
 
@@ -157,12 +176,14 @@ class ActivityService(BaseService):
         Returns:
             ActivityHistory: The activity history object.
         """
-        response = self.request_gql(
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORY,
+            ActivityApiQueries.GET_ACTIVITY_HISTORY,
             Queries.GET_ACTIVITY_HISTORY["variables"](
                 dataset_id=dataset_id,
                 activity_history_id=activity_history_id,
-            )
+            ),
         )
         return ActivityHistory.model_validate(response)
 
@@ -223,8 +244,10 @@ class ActivityService(BaseService):
             page, the cursor of the next page (None on the last page), and the
             number of runs that match the filters.
         """
-        response = self.request_gql(
+        query, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORIES,
+            ActivityApiQueries.GET_ACTIVITY_HISTORIES,
             Queries.GET_ACTIVITY_HISTORIES["variables"](
                 dataset_id=dataset_id,
                 activity_id=activity_id,
@@ -234,18 +257,18 @@ class ActivityService(BaseService):
                 cursor=cursor,
                 length=length,
                 oldest_first=oldest_first,
-            )
+            ),
         )
         response = response if isinstance(response, dict) else {}
         histories = [
             ActivityHistory.model_validate(item)
-            for item in response.get("jobHistories") or []
+            for item in response.get(query.get("items", "jobHistories")) or []
         ]
         foreign = [history for history in histories if history.dataset_id != dataset_id]
         if foreign:
             # The IDs are left out of the message: they are runs this call was not asked for.
             raise BadResponseError(
-                f"jobHistories returned {len(foreign)} run(s) of another dataset "
+                f"{query['name']} returned {len(foreign)} run(s) of another dataset "
                 f"for dataset {dataset_id}; nothing is returned."
             )
         return (
@@ -323,12 +346,15 @@ class ActivityService(BaseService):
         Returns:
             TaskMonitoring: The task monitoring graph and task summaries.
         """
-        response = self.request_gql(
+        variables = Queries.GET_ACTIVITY_HISTORY_TASK_MONITORING["variables"](
+            activity_history_id=activity_history_id,
+            run_type=run_type,
+        )
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORY_TASK_MONITORING,
-            Queries.GET_ACTIVITY_HISTORY_TASK_MONITORING["variables"](
-                activity_history_id=activity_history_id,
-                run_type=run_type,
-            )
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_MONITORING,
+            variables,
         )
         return TaskMonitoring.model_validate(response)
 
@@ -340,14 +366,17 @@ class ActivityService(BaseService):
         task_run_index: Optional[int] = None,
     ) -> TaskDetail:
         """Get detail for a task in an activity history."""
-        response = self.request_gql(
+        variables = Queries.GET_ACTIVITY_HISTORY_TASK_DETAIL["variables"](
+            activity_history_id=activity_history_id,
+            task_id=task_id,
+            run_type=run_type,
+            task_run_index=task_run_index,
+        )
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORY_TASK_DETAIL,
-            Queries.GET_ACTIVITY_HISTORY_TASK_DETAIL["variables"](
-                activity_history_id=activity_history_id,
-                task_id=task_id,
-                run_type=run_type,
-                task_run_index=task_run_index,
-            )
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_DETAIL,
+            variables,
         )
         return TaskDetail.model_validate(response)
 
@@ -359,14 +388,17 @@ class ActivityService(BaseService):
         task_run_index: Optional[int] = None,
     ) -> TaskRenderedTemplates:
         """Get rendered template fields for a task in an activity history."""
-        response = self.request_gql(
+        variables = Queries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES["variables"](
+            activity_history_id=activity_history_id,
+            task_id=task_id,
+            run_type=run_type,
+            task_run_index=task_run_index,
+        )
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES,
-            Queries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES["variables"](
-                activity_history_id=activity_history_id,
-                task_id=task_id,
-                run_type=run_type,
-                task_run_index=task_run_index,
-            )
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_RENDERED_TEMPLATES,
+            variables,
         )
         return TaskRenderedTemplates.model_validate(response)
 
@@ -381,17 +413,20 @@ class ActivityService(BaseService):
         limit_bytes: Optional[int] = None,
     ) -> TaskLogChunk:
         """Get a cursor-based log chunk for a task in an activity history."""
-        response = self.request_gql(
+        variables = Queries.GET_ACTIVITY_HISTORY_TASK_LOG["variables"](
+            activity_history_id=activity_history_id,
+            task_id=task_id,
+            run_type=run_type,
+            task_run_index=task_run_index,
+            attempt=attempt,
+            cursor=cursor,
+            limit_bytes=limit_bytes,
+        )
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORY_TASK_LOG,
-            Queries.GET_ACTIVITY_HISTORY_TASK_LOG["variables"](
-                activity_history_id=activity_history_id,
-                task_id=task_id,
-                run_type=run_type,
-                task_run_index=task_run_index,
-                attempt=attempt,
-                cursor=cursor,
-                limit_bytes=limit_bytes,
-            )
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_LOG,
+            variables,
         )
         return TaskLogChunk.model_validate(response)
 
@@ -404,15 +439,18 @@ class ActivityService(BaseService):
         attempt: Optional[int] = None,
     ) -> TaskLogDownload:
         """Get the last 1,000 log lines for a task in an activity history."""
-        response = self.request_gql(
+        variables = Queries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD["variables"](
+            activity_history_id=activity_history_id,
+            task_id=task_id,
+            run_type=run_type,
+            task_run_index=task_run_index,
+            attempt=attempt,
+        )
+        _, response = request_activity_or_job(
+            self,
             Queries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD,
-            Queries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD["variables"](
-                activity_history_id=activity_history_id,
-                task_id=task_id,
-                run_type=run_type,
-                task_run_index=task_run_index,
-                attempt=attempt,
-            )
+            ActivityApiQueries.GET_ACTIVITY_HISTORY_TASK_LOG_DOWNLOAD,
+            variables,
         )
         return TaskLogDownload.model_validate(response)
 
@@ -467,21 +505,23 @@ class ActivityService(BaseService):
         
         Returns:
             Activity: The updated activity object.
+
+        Raises:
+            UnsupportedByServerError: The server has the Activity API.
         """
-        response = self.request_gql(
-            Queries.UPDATE_ACTIVITY,
-            Queries.UPDATE_ACTIVITY["variables"](
-                activity_id=activity_id,
-                activity_type=activity_type,
-                name=name,
-                dataset_id=dataset_id,
-                description=description,
-                progress_schema=progress_schema,
-                parameter_schema=parameter_schema,
-                settings=settings,
-                meta=meta,
-            )
+        variables = Queries.UPDATE_ACTIVITY["variables"](
+            activity_id=activity_id,
+            activity_type=activity_type,
+            name=name,
+            dataset_id=dataset_id,
+            description=description,
+            progress_schema=progress_schema,
+            parameter_schema=parameter_schema,
+            settings=settings,
+            meta=meta,
         )
+        require_job_api(self, "update_activity")
+        response = self.request_gql(Queries.UPDATE_ACTIVITY, variables)
         return Activity.model_validate(response)
 
     def delete_activity(
@@ -495,13 +535,15 @@ class ActivityService(BaseService):
         
         Returns:
             bool: True if the activity was deleted, False otherwise.
+
+        Raises:
+            UnsupportedByServerError: The server has the Activity API.
         """
-        response = self.request_gql(
-            Queries.DELETE_ACTIVITY,
-            Queries.DELETE_ACTIVITY["variables"](
-                activity_id=activity_id,
-            )
+        variables = Queries.DELETE_ACTIVITY["variables"](
+            activity_id=activity_id,
         )
+        require_job_api(self, "delete_activity")
+        response = self.request_gql(Queries.DELETE_ACTIVITY, variables)
         return response
 
     def start_activity(
@@ -537,8 +579,10 @@ class ActivityService(BaseService):
         Returns:
             ActivityHistory: The activity history object.
         """
-        response = self.request_gql(
+        _, response = request_activity_or_job(
+            self,
             Queries.START_ACTIVITY,
+            ActivityApiQueries.START_ACTIVITY,
             Queries.START_ACTIVITY["variables"](
                 dataset_id=dataset_id,
                 activity_id=activity_id,
@@ -547,7 +591,7 @@ class ActivityService(BaseService):
                 progress=progress,
                 meta=meta,
                 slice_id=slice_id,
-            )
+            ),
         )
         return ActivityHistory.model_validate(response)
 
@@ -570,13 +614,15 @@ class ActivityService(BaseService):
         Returns:
             ActivityHistory: The updated activity history object.
         """
-        response = self.request_gql(
+        _, response = request_activity_or_job(
+            self,
             Queries.UPDATE_ACTIVITY_HISTORY,
+            ActivityApiQueries.UPDATE_ACTIVITY_HISTORY,
             Queries.UPDATE_ACTIVITY_HISTORY["variables"](
                 activity_history_id=activity_history_id,
                 status=status,
                 meta=meta,
-            )
+            ),
         )
         return ActivityHistory.model_validate(response)
 
@@ -602,12 +648,14 @@ class ActivityService(BaseService):
         Returns:
             ActivityHistory: The updated activity history object.
         """
-        response = self.request_gql(
+        _, response = request_activity_or_job(
+            self,
             Queries.UPDATE_ACTIVITY_HISTORY,
+            ActivityApiQueries.UPDATE_ACTIVITY_HISTORY,
             Queries.UPDATE_ACTIVITY_HISTORY["variables"](
                 activity_history_id=activity_history_id,
                 progress=progress,
                 meta=meta,
-            )
+            ),
         )
         return ActivityHistory.model_validate(response)
