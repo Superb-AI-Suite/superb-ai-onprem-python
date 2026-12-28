@@ -49,8 +49,8 @@ def test_frames_value_warns_once(method):
     _, warned = _call(_service(), method, data_filter=flt)
     assert len(warned) == 1
     text = str(warned[0].message)
-    assert "Frame index search is no longer supported." in text
-    assert "A non-empty value returns an error." in text
+    assert "Server v1.2.0 and later does not support frame index search" in text
+    assert "returns an error for a non-empty value." in text
     assert warned[0].filename == __file__  # points at the caller
 
 
@@ -59,15 +59,15 @@ def test_frames_and_include_selected_frames_warn_once_together(method):
     flt = DataListFilter.model_validate(FRAMES_FILTER)
     _, warned = _call(_service(), method, data_filter=flt, include_selected_frames=True)
     assert len(warned) == 1
-    assert "Always returns an empty list." in str(warned[0].message)
-    assert "A non-empty value returns an error." in str(warned[0].message)
+    assert "Server v1.2.0 and later does not support frame index search and always returns an empty list." in str(warned[0].message)
+    assert "returns an error for a non-empty value." in str(warned[0].message)
 
 
 @pytest.mark.parametrize("method", ["get_data_list", "get_data_id_list"])
 def test_include_selected_frames_warns(method):
     _, warned = _call(_service(), method, include_selected_frames=True)
     assert len(warned) == 1
-    assert "Always returns an empty list." in str(warned[0].message)
+    assert "Server v1.2.0 and later does not support frame index search and always returns an empty list." in str(warned[0].message)
 
 
 @pytest.mark.parametrize("method", ["get_data_list", "get_data_id_list"])
@@ -137,7 +137,7 @@ def test_deprecated_names_still_exported_and_documented():
     for name in ("FrameFilter", "FrameFilterOptions", "FrameCountsFilter"):
         cls = getattr(spb_onprem, name)
         assert getattr(searches, name) is cls
-        assert "Deprecated: Frame index search is no longer supported." in cls.__doc__
+        assert "Deprecated: server v1.2.0 and later does not support frame index search" in cls.__doc__
     description = DataFilter.model_fields["frames"].description
-    assert description.startswith("Deprecated: Frame index search is no longer supported.")
+    assert description.startswith("Deprecated: Server v1.2.0 and later does not support frame index search")
     assert DataListFilter.model_fields["frames"].description.startswith("Deprecated:")

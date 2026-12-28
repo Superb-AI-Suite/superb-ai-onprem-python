@@ -192,7 +192,7 @@ Quick reference:
 - **`must_filter`**: AND conditions (all must match)
 - **`not_filter`**: NOT conditions (none should match)  
 - **`slice`**: Slice-specific filtering with slice ID
-- **`frames`**: **Deprecated.** Frame index search is no longer supported. A non-empty value returns an error. (`FrameFilter`, `FrameFilterOptions` and `FrameCountsFilter` are deprecated too, and so is `include_selected_frames`, which always returns an empty list.) The SDK emits a `DeprecationWarning` when `frames` has a value or `include_selected_frames=True`.
+- **`frames`**: **Deprecated.** Server v1.2.0 and later does not support frame index search and returns an error for a non-empty value. (`FrameFilter`, `FrameFilterOptions` and `FrameCountsFilter` are deprecated too, and so is `include_selected_frames`: server v1.2.0 and later always returns an empty list.) The SDK emits a `DeprecationWarning` when `frames` has a value or `include_selected_frames=True`.
 - **`annotation_counts`**: `group` and `sub_class` are **deprecated.** Server v1.2.0 and later returns an error when one of them has a value. `AnnotationCountsFilter` emits a `DeprecationWarning` when one is given a value (not `None` or an empty list), once per filter object. `annotation_type` and `annotation_class` work as before.
 
 #### 5. Performance Tips

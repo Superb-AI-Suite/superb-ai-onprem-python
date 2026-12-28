@@ -105,7 +105,8 @@ def test_group_and_sub_class_counts_warn_once_and_are_still_sent(wrap, counts, n
     assert len(caught) == 1
     text = str(caught[0].message)
     assert text.startswith(f"AnnotationCountsFilter: {names}.")
-    assert "server v1.2.0 and later returns an error" in text
+    assert "Server v1.2.0 and later does not support annotation group and sub class counts" in text
+    assert "returns an error for a query with these filters" in text
     assert caught[0].filename == __file__
     assert service.sent[0][1]["filter"] == payload
 

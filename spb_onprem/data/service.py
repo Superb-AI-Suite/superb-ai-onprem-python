@@ -122,10 +122,10 @@ class DataService(BaseService):
         Args:
             dataset_id (str): The dataset id.
             data_filter (Optional[DataListFilter]): The filter to apply to the data.
-                ``frames`` is deprecated: Frame index search is no longer supported. A non-empty value returns an error.
+                ``frames`` is deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value.
             cursor (Optional[str]): The cursor to use for pagination.
             length (int): The length of the data to retrieve.
-            include_selected_frames (bool): Deprecated: Frame index search is no longer supported. Always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
+            include_selected_frames (bool): Deprecated: server v1.2.0 and later does not support frame index search and always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
 
         Returns:
             tuple: A tuple containing the data, the next cursor, the total count of data, 
@@ -178,10 +178,10 @@ class DataService(BaseService):
         Args:
             dataset_id (str): The dataset id.
             data_filter (Optional[DataListFilter]): The filter to apply to the data.
-                ``frames`` is deprecated: Frame index search is no longer supported. A non-empty value returns an error.
+                ``frames`` is deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value.
             cursor (Optional[str]): The cursor to use for pagination.
             length (int): The length of the data to retrieve.
-            include_selected_frames (bool): Deprecated: Frame index search is no longer supported. Always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
+            include_selected_frames (bool): Deprecated: server v1.2.0 and later does not support frame index search and always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
 
         Returns:
             tuple: A tuple containing the data, the next cursor, the total count of data,

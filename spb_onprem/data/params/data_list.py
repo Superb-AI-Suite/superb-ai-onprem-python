@@ -238,28 +238,28 @@ class AnnotationCountsFilter(CustomBaseModel):
         if names:
             warn_deprecated(
                 f"{type(self).__name__}: {', '.join(names)} {'is' if len(names) == 1 else 'are'} deprecated. "
-                "Annotation group and sub class counts are no longer supported: server v1.2.0 and later returns an "
-                "error for a query with these filters. Remove them from the filter."
+                "Server v1.2.0 and later does not support annotation group and sub class counts and returns an error "
+                "for a query with these filters. Remove them from the filter."
             )
 
 
 #: Deprecation text (C52-2) for the frame index search types and fields.
 FRAME_FILTER_DEPRECATED = (
-    "Frame index search is no longer supported. A non-empty value returns an error."
+    "Server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."
 )
 #: Deprecation text (C52-2) for ``selectedFrames`` and ``include_selected_frames``.
 SELECTED_FRAMES_DEPRECATED = (
-    "Frame index search is no longer supported. Always returns an empty list."
+    "Server v1.2.0 and later does not support frame index search and always returns an empty list."
 )
 
 
 class FrameCountsFilter(AnnotationCountsFilter):
-    """Deprecated: Frame index search is no longer supported. A non-empty value returns an error."""
+    """Deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."""
     distance: Optional[List[DistanceCountFilter]] = None
 
 # === Frame 필터 ===
 class FrameFilterOptions(CustomBaseModel):
-    """Deprecated: Frame index search is no longer supported. A non-empty value returns an error."""
+    """Deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."""
     index: Optional[NumericRangeFilter] = None
     version_contains: Optional[str] = Field(None, alias="versionContains")
     channels_in: Optional[List[str]] = Field(None, alias="channelsIn")
@@ -383,7 +383,7 @@ class DataSliceFilter(CustomBaseModel):
 
 
 class FrameFilter(CustomBaseModel):
-    """Deprecated: Frame index search is no longer supported. A non-empty value returns an error."""
+    """Deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."""
     conditions: Optional[FrameFilterOptions] = None
     matching_frame_count: Optional[NumericRangeFilter] = Field(None, alias="matchingFrameCount")
 
@@ -406,7 +406,7 @@ class DataListFilter(CustomBaseModel):
     - must_filter: AND 조건 (모든 조건이 참이어야 함)
     - not_filter: NOT 조건 (모든 조건이 거짓이어야 함)
     - slice: 특정 슬라이스 내에서 필터링
-    - frames: Deprecated. Frame index search is no longer supported. A non-empty value returns an error.
+    - frames: Deprecated. Server v1.2.0 and later does not support frame index search and returns an error for a non-empty value.
     
     사용 예시:
         # 기본 필터
@@ -563,7 +563,7 @@ def frame_deprecation_message(
     """Deprecation text for a data call, or ``None`` if it uses no frame search.
 
     Frame index search is deprecated (C52). The request is not changed: a filter
-    with ``frames`` is still sent and the server answers with an error. Callers
+    with ``frames`` is still sent and server v1.2.0 and later answers with an error. Callers
     pass the result to ``warnings.warn(..., DeprecationWarning, stacklevel=2)``
     so a call warns at most once.
     """
