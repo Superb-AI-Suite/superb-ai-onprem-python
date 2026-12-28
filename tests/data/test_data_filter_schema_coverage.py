@@ -82,7 +82,7 @@ def test_walk_reaches_every_filter_input():
     reached = {input_name for input_name, _ in PAIRS}
     assert {
         "DataFilterOptions", "DataSliceFilter", "DataSlicePropertiesFilter", "FrameFilter",
-        "FrameFilterOptions", "FrameCountsFilter", "AnnotationCountsFilter", "MetaFilter",
+        "FrameFilterOptions", "FrameCountsFilter", "AnnotationCountsFilter", "MetaFilter", "MetaExistsFilter",
         "DateTimeRangeFilterOption", "RelativeDateOption", "UserFilterOption", "NumericRangeFilter",
         "DataSliceCommentFilterOption", "DistanceCountFilter", "GeoLocationFilter",
     } <= reached

@@ -9,6 +9,7 @@ from typing import (
 )
 
 from spb_onprem.base_service import BaseService
+from spb_onprem._deprecation import warn_deprecated
 from spb_onprem.base_types import (
     Undefined,
     UndefinedType,
@@ -28,6 +29,7 @@ from .enums import (
 from .params import (
     DataListFilter,
     deletion_data_filter,
+    warn_frame_deprecation,
 )
 from spb_onprem.activities.deletion import (
     DeletionActivityType,
@@ -36,6 +38,12 @@ from spb_onprem.activities.deletion import (
 )
 from spb_onprem.activities.entities import ActivityHistory
 from spb_onprem.exceptions import BadParameterError
+
+_ANNOTATION_STATS_DEPRECATED = (
+    "annotation_stats is deprecated. Server v1.2.0 and later ignores this value; counts are computed by the server "
+    "from the latest annotation. It will be removed in SDK 4.0."
+)
+
 
 class DataService(BaseService):
     """
@@ -114,14 +122,16 @@ class DataService(BaseService):
         Args:
             dataset_id (str): The dataset id.
             data_filter (Optional[DataListFilter]): The filter to apply to the data.
+                ``frames`` is deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value.
             cursor (Optional[str]): The cursor to use for pagination.
             length (int): The length of the data to retrieve.
-            include_selected_frames (bool): If True, returns selected frames as 4th element in tuple. Defaults to False.
+            include_selected_frames (bool): Deprecated: server v1.2.0 and later does not support frame index search and always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
 
         Returns:
             tuple: A tuple containing the data, the next cursor, the total count of data, 
                    and optionally selected_frames (if include_selected_frames=True).
         """
+        warn_frame_deprecation(data_filter, include_selected_frames)
         if length > 50:
             raise ValueError("Length must be less than or equal to 50.")
 
@@ -168,14 +178,16 @@ class DataService(BaseService):
         Args:
             dataset_id (str): The dataset id.
             data_filter (Optional[DataListFilter]): The filter to apply to the data.
+                ``frames`` is deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value.
             cursor (Optional[str]): The cursor to use for pagination.
             length (int): The length of the data to retrieve.
-            include_selected_frames (bool): If True, returns selected frames as 4th element in tuple. Defaults to False.
+            include_selected_frames (bool): Deprecated: server v1.2.0 and later does not support frame index search and always returns an empty list. If True, returns selected frames as 4th element in tuple. Defaults to False.
 
         Returns:
             tuple: A tuple containing the data, the next cursor, the total count of data,
                    and optionally selected_frames (if include_selected_frames=True).
         """
+        warn_frame_deprecation(data_filter, include_selected_frames)
         if length > 50:
             raise ValueError("Length must be less than or equal to 50.")
 
@@ -245,17 +257,23 @@ class DataService(BaseService):
 
         Since 3.0.0 this does not change the caption. Use ``update_data_caption``.
 
+        .. deprecated:: 3.1.0
+            ``annotation_stats``: server v1.2.0 and later ignores this value; counts are computed by the
+            server from the latest annotation. Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
             key (Union[str, UndefinedType], optional): The key of the data. Defaults to Undefined.
             meta (Union[List[DataMeta], UndefinedType], optional): The meta data. Defaults to Undefined.
             annotation_stats (Union[Optional[List[DataAnnotationStat]], UndefinedType], optional):
-                The annotation stats. Defaults to Undefined.
+                Deprecated: server v1.2.0 and later ignores this value. The annotation stats. Defaults to Undefined.
 
         Returns:
             Data: The updated data.
         """
+        if annotation_stats is not Undefined:
+            warn_deprecated("update_data(): " + _ANNOTATION_STATS_DEPRECATED)
         response = self.request_gql(
             Queries.UPDATE,
             variables=Queries.UPDATE["variables"](
@@ -351,6 +369,7 @@ class DataService(BaseService):
         """
         require_id(dataset_id, "dataset_id")
         require_id(slice_id, "slice_id")
+        warn_frame_deprecation(data_filter)
         parameters = {
             "dataset_id": dataset_id,
             "slice_id": slice_id,
@@ -429,6 +448,7 @@ class DataService(BaseService):
             ActivityHistory: The started activity.
         """
         require_id(dataset_id, "dataset_id")
+        warn_frame_deprecation(data_filter)
         parameters = {
             "dataset_id": dataset_id,
             "data_filter": deletion_data_filter(
@@ -797,6 +817,11 @@ class DataService(BaseService):
     ):
         """Change the status of a data slice.
 
+
+        .. deprecated:: 3.1.0
+            Not supported by server v1.2.0 and later (the call fails with a server error).
+            Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
@@ -806,6 +831,10 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
+        warn_deprecated(
+            "change_data_status() is deprecated: server v1.2.0 and later does not support changing slice data status, "
+            "and the call fails with a server error. It will be removed in SDK 4.0.",
+        )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
@@ -836,6 +865,11 @@ class DataService(BaseService):
     ):
         """Change the labeler of a data slice.
 
+
+        .. deprecated:: 3.1.0
+            Not supported by server v1.2.0 and later (the call fails with a server error).
+            Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
@@ -845,6 +879,10 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
+        warn_deprecated(
+            "change_data_labeler() is deprecated: server v1.2.0 and later does not support changing the slice data labeler, "
+            "and the call fails with a server error. It will be removed in SDK 4.0.",
+        )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
@@ -873,6 +911,11 @@ class DataService(BaseService):
     ):
         """Change the reviewer of a data slice.
 
+
+        .. deprecated:: 3.1.0
+            Not supported by server v1.2.0 and later (the call fails with a server error).
+            Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
@@ -882,6 +925,10 @@ class DataService(BaseService):
         Returns:
             Data: The updated data.
         """
+        warn_deprecated(
+            "change_data_reviewer() is deprecated: server v1.2.0 and later does not support changing the slice data reviewer, "
+            "and the call fails with a server error. It will be removed in SDK 4.0.",
+        )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:
@@ -917,15 +964,23 @@ class DataService(BaseService):
     ):
         """Update the metadata of a data slice.
 
+        .. deprecated:: 3.1.0
+            ``annotation_stats``: server v1.2.0 and later ignores this value; counts are computed by the
+            server from the latest annotation. Removed in SDK 4.0.
+
         Args:
             dataset_id (str): The dataset id.
             data_id (str): The data id.
             slice_id (str): The slice id.
             meta (dict): The meta of the data slice.
+            annotation_stats (Union[Optional[List[DataAnnotationStat]], UndefinedType], optional):
+                Deprecated: server v1.2.0 and later ignores this value. The annotation stats. Defaults to Undefined.
 
         Returns:
             Data: The updated data.
         """
+        if annotation_stats is not Undefined:
+            warn_deprecated("update_data_slice(): " + _ANNOTATION_STATS_DEPRECATED)
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
         if data_id is None:

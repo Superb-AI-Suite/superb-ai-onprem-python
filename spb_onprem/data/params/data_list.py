@@ -1,10 +1,26 @@
-from typing import Optional, List, Union, Literal
+import warnings
+from typing import Any, Mapping, Optional, List, Union, Literal
 from pydantic import AliasChoices
 from spb_onprem.base_model import CustomBaseModel, Field
 from spb_onprem.data.enums import DataType, DataStatus
 from spb_onprem.exceptions import BadParameterError
+from spb_onprem._deprecation import warn_deprecated
 
 # === 기본 필터 ===
+
+
+def _warn_removed_filters(owner: str, names: List[str]) -> None:
+    """Warn once for a filter object that sets (not None) fields server v1.2.0 and later does not support."""
+    if not names:
+        return
+    warn_deprecated(
+        f"{owner}: {', '.join(names)} "
+        f"{'is' if len(names) == 1 else 'are'} deprecated. Server v1.2.0 and later does not support slice data "
+        "assignee, reviewer, status, labeling round and status change time, and returns an error for a query with "
+        "these filters. "
+        "They will be removed in SDK 4.0."
+    )
+
 
 class RelativeDateOption(CustomBaseModel):
     """
@@ -160,6 +176,21 @@ class MiscMetaFilter(CustomBaseModel):
     equals: str = Field(..., description="정확한 값")
 
 
+class MetaExistsFilter(CustomBaseModel):
+    """
+    메타데이터 키 존재 여부 필터 (값의 타입은 가리지 않음)
+    
+    사용 예시:
+        # 키가 있는 데이터
+        {"key": "camera", "exists": True}
+        
+        # 키가 없는 데이터
+        {"key": "camera", "exists": False}
+    """
+    key: str = Field(..., description="메타데이터 키 이름")
+    exists: bool = Field(..., description="True면 키가 있는 데이터, False면 키가 없는 데이터")
+
+
 class MetaFilter(CustomBaseModel):
     """
     메타데이터 필터 컨테이너
@@ -169,13 +200,15 @@ class MetaFilter(CustomBaseModel):
             "num": [{"key": "confidence", "range": {"gte": 0.8}}],
             "keyword": [{"key": "category", "equals": "vehicle"}],
             "date": [{"key": "capture_date", "range": {"from": "2025-01-01T00:00:00Z"}}],
-            "misc": [{"key": "custom", "equals": "value"}]
+            "misc": [{"key": "custom", "equals": "value"}],
+            "exists": [{"key": "camera", "exists": True}]
         }
     """
     num: Optional[List[NumberMetaFilter]] = Field(None, description="숫자형 메타데이터 필터 목록")
     keyword: Optional[List[KeywordMetaFilter]] = Field(None, description="키워드형 메타데이터 필터 목록")
     date: Optional[List[DateMetaFilter]] = Field(None, description="날짜형 메타데이터 필터 목록")
     misc: Optional[List[MiscMetaFilter]] = Field(None, description="기타 메타데이터 필터 목록")
+    exists: Optional[List[MetaExistsFilter]] = Field(None, description="메타데이터 키 존재 여부 필터 목록")
 
 # === Count 필터 ===
 class CountFilter(CustomBaseModel):
@@ -189,17 +222,45 @@ class DistanceCountFilter(CustomBaseModel):
 
 
 class AnnotationCountsFilter(CustomBaseModel):
+    """Annotation count filter.
+
+    .. deprecated:: 3.1.0
+        ``group`` and ``sub_class``: server v1.2.0 and later returns an error when one of them has a value.
+        Giving one a value (not None or an empty list) emits one DeprecationWarning naming every such field.
+    """
     annotation_type: Optional[List[CountFilter]] = Field(None, alias="type")
     annotation_class: Optional[List[CountFilter]] = Field(None, alias="class")
     group: Optional[List[CountFilter]] = None
     sub_class: Optional[List[CountFilter]] = Field(None, alias="subClass")
 
+    def model_post_init(self, context: Any) -> None:
+        # Not a model_validator: pydantic runs that again each time this object is put in another filter.
+        names = [name for name in ("group", "sub_class") if getattr(self, name)]
+        if names:
+            warn_deprecated(
+                f"{type(self).__name__}: {', '.join(names)} {'is' if len(names) == 1 else 'are'} deprecated. "
+                "Server v1.2.0 and later does not support annotation group and sub class counts and returns an error "
+                "for a query with these filters. Remove them from the filter."
+            )
+
+
+#: Deprecation text (C52-2) for the frame index search types and fields.
+FRAME_FILTER_DEPRECATED = (
+    "Server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."
+)
+#: Deprecation text (C52-2) for ``selectedFrames`` and ``include_selected_frames``.
+SELECTED_FRAMES_DEPRECATED = (
+    "Server v1.2.0 and later does not support frame index search and always returns an empty list."
+)
+
 
 class FrameCountsFilter(AnnotationCountsFilter):
+    """Deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."""
     distance: Optional[List[DistanceCountFilter]] = None
 
 # === Frame 필터 ===
 class FrameFilterOptions(CustomBaseModel):
+    """Deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."""
     index: Optional[NumericRangeFilter] = None
     version_contains: Optional[str] = Field(None, alias="versionContains")
     channels_in: Optional[List[str]] = Field(None, alias="channelsIn")
@@ -256,6 +317,12 @@ class DataFilterOptions(CustomBaseModel):
     assigned_to_user: Optional[str] = Field(None, alias="assignedToUser", description="할당된 사용자")
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts", description="어노테이션 개수 필터")
 
+    def model_post_init(self, context: Any) -> None:
+        # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
+        # Not a model_validator: pydantic runs that again each time this object is put in another filter.
+        if self.assigned_to_user is not None:
+            _warn_removed_filters("DataFilterOptions", ["assigned_to_user"])
+
     # 캡션 필터
     caption_semantic_query: Optional[str] = Field(None, alias="captionSemanticQuery", description="캡션 자연어 검색어 (캡션이 있는 데이터만 대상)")
     caption_exists: Optional[bool] = Field(None, alias="captionExists", description="유효한 캡션 존재 여부")
@@ -285,6 +352,12 @@ class DataSliceCommentFilterOption(CustomBaseModel):
     exists: Optional[bool] = None
 
 class DataSlicePropertiesFilter(CustomBaseModel):
+    """Slice property filter.
+
+    ``status``, ``labeling_round``, ``labeler``, ``reviewer``, ``status_changed_at``
+    and ``assigned_to_user`` are deprecated: server v1.2.0 and later returns an error for them, and SDK 4.0 removes
+    them. Giving one a value (not None) emits one DeprecationWarning naming every such field.
+    """
     status: Optional[DataSliceStatusFilterOption] = None
     labeling_round: Optional[NumericRangeFilter] = Field(None, alias="labelingRound")
     labeler: Optional[DataSliceUserFilterOption] = None
@@ -296,6 +369,14 @@ class DataSlicePropertiesFilter(CustomBaseModel):
     assigned_to_user: Optional[str] = Field(None, alias="assignedToUser")
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts")
 
+    def model_post_init(self, context: Any) -> None:
+        # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
+        # Not a model_validator: pydantic runs that again each time this object is put in another filter.
+        removed = [n for n in (
+            "status", "labeling_round", "labeler", "reviewer", "status_changed_at", "assigned_to_user"
+        ) if getattr(self, n) is not None]
+        _warn_removed_filters("DataSlicePropertiesFilter", removed)
+
 class DataSliceFilter(CustomBaseModel):
     id: str
     must_filter: Optional[DataSlicePropertiesFilter] = Field(None, alias="must")
@@ -303,6 +384,7 @@ class DataSliceFilter(CustomBaseModel):
 
 
 class FrameFilter(CustomBaseModel):
+    """Deprecated: server v1.2.0 and later does not support frame index search and returns an error for a non-empty value."""
     conditions: Optional[FrameFilterOptions] = None
     matching_frame_count: Optional[NumericRangeFilter] = Field(None, alias="matchingFrameCount")
 
@@ -310,7 +392,10 @@ class FrameFilter(CustomBaseModel):
 class DataFilter(CustomBaseModel):
     must_filter: Optional[DataFilterOptions] = Field(None, alias="must")
     not_filter: Optional[DataFilterOptions] = Field(None, alias="not")
-    frames: Optional[List[FrameFilter]] = None
+    frames: Optional[List[FrameFilter]] = Field(
+        None,
+        description="Deprecated: " + FRAME_FILTER_DEPRECATED,
+    )
     slice: Optional[DataSliceFilter] = None
 
 
@@ -322,7 +407,7 @@ class DataListFilter(CustomBaseModel):
     - must_filter: AND 조건 (모든 조건이 참이어야 함)
     - not_filter: NOT 조건 (모든 조건이 거짓이어야 함)
     - slice: 특정 슬라이스 내에서 필터링
-    - frames: 프레임 레벨 필터링 (비디오 데이터용)
+    - frames: Deprecated. Server v1.2.0 and later does not support frame index search and returns an error for a non-empty value.
     
     사용 예시:
         # 기본 필터
@@ -343,7 +428,7 @@ class DataListFilter(CustomBaseModel):
         DataListFilter(
             slice={
                 "id": "slice-123",
-                "must": {"status": {"in": ["LABELED"]}}
+                "must": {"tags": {"hasAny": ["night"]}}
             }
         )
         
@@ -374,7 +459,7 @@ class DataListFilter(CustomBaseModel):
     frames: Optional[List[FrameFilter]] = Field(
         None, 
         alias="frames", 
-        description="프레임 레벨 필터 목록 (비디오 데이터용)"
+        description="Deprecated: " + FRAME_FILTER_DEPRECATED
     )
 
 
@@ -456,3 +541,56 @@ def get_data_list_params(
         "length": length,
         "order_by": _data_list_order_by(),
     }
+
+
+def _has_frame_filter(value: Any) -> bool:
+    """True if ``frames`` holds a value at any depth of a filter (model, dict or list)."""
+    if isinstance(value, CustomBaseModel):
+        value = value.model_dump(by_alias=True, exclude_unset=True)
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            if key == "frames" and item:
+                return True
+            if _has_frame_filter(item):
+                return True
+    elif isinstance(value, (list, tuple)):
+        return any(_has_frame_filter(item) for item in value)
+    return False
+
+
+def frame_deprecation_message(
+    data_filter: Any = None, include_selected_frames: bool = False
+) -> Optional[str]:
+    """Deprecation text for a data call, or ``None`` if it uses no frame search.
+
+    Frame index search is deprecated (C52). The request is not changed: a filter
+    with ``frames`` is still sent and server v1.2.0 and later answers with an error. Callers
+    pass the result to ``warnings.warn(..., DeprecationWarning, stacklevel=2)``
+    so a call warns at most once.
+    """
+    messages = []
+    if _has_frame_filter(data_filter):
+        messages.append(
+            "DataFilter.frames is deprecated. "
+            + FRAME_FILTER_DEPRECATED
+            + " Remove frames from the filter."
+        )
+    if include_selected_frames:
+        messages.append(
+            "include_selected_frames is deprecated. " + SELECTED_FRAMES_DEPRECATED
+        )
+    return " ".join(messages) if messages else None
+
+
+def warn_frame_deprecation(
+    data_filter: Any = None,
+    include_selected_frames: bool = False,
+    stacklevel: int = 3,
+) -> None:
+    """Emit one ``DeprecationWarning`` for a data call that uses frame search.
+
+    ``stacklevel=3`` points at the caller of the service method that called this.
+    """
+    message = frame_deprecation_message(data_filter, include_selected_frames)
+    if message:
+        warnings.warn(message, DeprecationWarning, stacklevel=stacklevel)

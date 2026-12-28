@@ -1,4 +1,7 @@
 # Filters
+# Deprecated (C52): FrameCountsFilter, FrameFilterOptions and FrameFilter, and
+# DataFilter.frames. Server v1.2.0 and later does not support frame index search
+# and returns an error for a non-empty value. They stay exported for compatibility.
 from .data.params.data_list import (
     DateTimeRangeFilterOption,
     RelativeDateOption,
@@ -9,6 +12,7 @@ from .data.params.data_list import (
     KeywordMetaFilter,
     DateMetaFilter,
     MiscMetaFilter,
+    MetaExistsFilter,
     MetaFilter,
     CountFilter,
     DistanceCountFilter,
@@ -61,6 +65,7 @@ __all__ = [
     "KeywordMetaFilter",
     "DateMetaFilter",
     "MiscMetaFilter",
+    "MetaExistsFilter",
     "MetaFilter",
     "CountFilter",
     "DistanceCountFilter",

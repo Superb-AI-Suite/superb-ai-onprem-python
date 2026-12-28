@@ -6,6 +6,7 @@ branch ``feat/caption-redesign``, commit 8db64d1 (caption redesign, MOD2-103:
 carry no caption settings). It replaced the copy from branch
 ``feat/fde-237-deploy-definition-params-temp-main`` (commit 31a05ce). When the
 platform schema changes, copy the new file over it unchanged; do not edit it by hand.
+Exception: only ``MetaExistsFilter`` and ``MetaFilter.exists`` were added from ``develop`` 859ea176 (MOD2-244).
 """
 import importlib
 import pkgutil

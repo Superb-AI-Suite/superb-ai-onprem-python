@@ -88,7 +88,7 @@ data_service.remove_data_from_slice(
 data_list, cursor, total = data_service.get_data_list(
     dataset_id="dataset_123",
     data_filter=DataListFilter(
-        slice={"id": "slice_456", "must": {"status": {"in": ["LABELED"]}}}
+        slice={"id": "slice_456", "must": {"tags": {"hasAny": ["night"]}}}
     ),
     length=10
 )
