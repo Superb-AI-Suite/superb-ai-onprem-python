@@ -168,3 +168,46 @@ def test_labeling_round_and_status_changed_at_filters_warn_only_when_given():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         DataSlicePropertiesFilter(tags=None, labeling_round=None, status_changed_at=None)
+
+
+# --- once per filter object, however the filter is built ---
+
+def _nested_objects():
+    from spb_onprem.data.params.data_list import DataSliceFilter, NumericRangeFilter
+
+    return DataListFilter(
+        must_filter=DataFilterOptions(assigned_to_user="u"),
+        slice=DataSliceFilter(
+            id="s", must_filter=DataSlicePropertiesFilter(labeling_round=NumericRangeFilter(gte=1))
+        ),
+    )
+
+
+def _objects_added_step_by_step():
+    from spb_onprem.data.params.data_list import DataSliceFilter, NumericRangeFilter
+
+    options = DataFilterOptions(assigned_to_user="u")
+    properties = DataSlicePropertiesFilter(labeling_round=NumericRangeFilter(gte=1))
+    slice_filter = DataSliceFilter(id="s", must_filter=properties)
+    first = DataListFilter(must_filter=options, slice=slice_filter)
+    return DataListFilter(must_filter=first.must_filter, slice=first.slice)
+
+
+def _from_dict():
+    return DataListFilter.model_validate(
+        {"must": {"assignedToUser": "u"}, "slice": {"id": "s", "must": {"labelingRound": {"gte": 1}}}}
+    )
+
+
+@pytest.mark.parametrize("build", [_nested_objects, _objects_added_step_by_step, _from_dict])
+def test_each_filter_object_warns_once_and_is_still_sent(build):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        data_filter = build()
+    owners = sorted(str(w.message).split(":")[0] for w in caught if issubclass(w.category, DeprecationWarning))
+
+    assert owners == ["DataFilterOptions", "DataSlicePropertiesFilter"]
+    assert data_filter.model_dump(by_alias=True, exclude_unset=True) == {
+        "must": {"assignedToUser": "u"},
+        "slice": {"id": "s", "must": {"labelingRound": {"gte": 1}}},
+    }

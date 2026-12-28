@@ -1,6 +1,6 @@
 import warnings
 from typing import Any, Mapping, Optional, List, Union, Literal
-from pydantic import AliasChoices, model_validator
+from pydantic import AliasChoices
 from spb_onprem.base_model import CustomBaseModel, Field
 from spb_onprem.data.enums import DataType, DataStatus
 from spb_onprem.exceptions import BadParameterError
@@ -316,12 +316,11 @@ class DataFilterOptions(CustomBaseModel):
     assigned_to_user: Optional[str] = Field(None, alias="assignedToUser", description="할당된 사용자")
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts", description="어노테이션 개수 필터")
 
-    @model_validator(mode="after")
-    def _warn_assigned_to_user(self):
+    def model_post_init(self, context: Any) -> None:
         # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
+        # Not a model_validator: pydantic runs that again each time this object is put in another filter.
         if self.assigned_to_user is not None:
             _warn_removed_filters("DataFilterOptions", ["assigned_to_user"])
-        return self
 
     # 캡션 필터
     caption_semantic_query: Optional[str] = Field(None, alias="captionSemanticQuery", description="캡션 자연어 검색어 (캡션이 있는 데이터만 대상)")
@@ -369,14 +368,13 @@ class DataSlicePropertiesFilter(CustomBaseModel):
     assigned_to_user: Optional[str] = Field(None, alias="assignedToUser")
     annotation_counts: Optional[AnnotationCountsFilter] = Field(None, alias="annotationCounts")
 
-    @model_validator(mode="after")
-    def _warn_removed_fields(self):
+    def model_post_init(self, context: Any) -> None:
         # COMPAT(mod2-173-labeling-removed): remove with SDK 4.0.
+        # Not a model_validator: pydantic runs that again each time this object is put in another filter.
         removed = [n for n in (
             "status", "labeling_round", "labeler", "reviewer", "status_changed_at", "assigned_to_user"
         ) if getattr(self, n) is not None]
         _warn_removed_filters("DataSlicePropertiesFilter", removed)
-        return self
 
 class DataSliceFilter(CustomBaseModel):
     id: str
