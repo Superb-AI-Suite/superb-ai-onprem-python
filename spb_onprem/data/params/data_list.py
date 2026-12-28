@@ -10,13 +10,14 @@ from spb_onprem._deprecation import warn_deprecated
 
 
 def _warn_removed_filters(owner: str, names: List[str]) -> None:
-    """Warn once for a filter object whose removed (server v1.2.0) fields are set (not None)."""
+    """Warn once for a filter object that sets (not None) fields server v1.2.0 and later does not support."""
     if not names:
         return
     warn_deprecated(
         f"{owner}: {', '.join(names)} "
-        f"{'is' if len(names) == 1 else 'are'} deprecated. Slice data assignee, reviewer, status, labeling round "
-        "and status change time were removed in server v1.2.0 (a query with these filters fails with a server error). "
+        f"{'is' if len(names) == 1 else 'are'} deprecated. Server v1.2.0 and later does not support slice data "
+        "assignee, reviewer, status, labeling round and status change time, and returns an error for a query with "
+        "these filters. "
         "They will be removed in SDK 4.0."
     )
 
@@ -354,8 +355,8 @@ class DataSlicePropertiesFilter(CustomBaseModel):
     """Slice property filter.
 
     ``status``, ``labeling_round``, ``labeler``, ``reviewer``, ``status_changed_at``
-    and ``assigned_to_user`` are deprecated (removed in server v1.2.0, SDK 4.0 removes them). Giving one a value (not None)
-    emits one DeprecationWarning naming every such field.
+    and ``assigned_to_user`` are deprecated: server v1.2.0 and later returns an error for them, and SDK 4.0 removes
+    them. Giving one a value (not None) emits one DeprecationWarning naming every such field.
     """
     status: Optional[DataSliceStatusFilterOption] = None
     labeling_round: Optional[NumericRangeFilter] = Field(None, alias="labelingRound")

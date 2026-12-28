@@ -1,4 +1,4 @@
-"""Slice data assignee, reviewer and status were removed in server v1.2.0.
+"""Server v1.2.0 and later does not support slice data assignee, reviewer and status.
 
 SDK 3.x keeps the calls and filters and only warns (COMPAT mod2-173-labeling-removed).
 """
@@ -36,7 +36,7 @@ def _service():
 )
 def test_change_calls_warn_and_still_call_the_server(method, query, kwargs):
     service = _service()
-    with pytest.warns(DeprecationWarning, match="SDK 4.0"):
+    with pytest.warns(DeprecationWarning, match="server v1.2.0 and later does not support .* removed in SDK 4.0"):
         getattr(service, method)(dataset_id="ds-1", data_id="data-1", slice_id="s-1", **kwargs)
     sent_query, variables = service.request_gql.call_args[0]
     assert sent_query is query
@@ -45,7 +45,9 @@ def test_change_calls_warn_and_still_call_the_server(method, query, kwargs):
 
 
 def test_assigned_to_user_filter_warns_only_when_given():
-    with pytest.warns(DeprecationWarning, match="assigned_to_user"):
+    with pytest.warns(
+        DeprecationWarning, match="assigned_to_user is deprecated. Server v1.2.0 and later does not support"
+    ):
         f = DataFilterOptions(assigned_to_user="user-1")
     assert f.assigned_to_user == "user-1"
 
@@ -150,7 +152,7 @@ def test_visible_with_python_default_filters_from_main():
 
 
 def test_labeling_round_and_status_changed_at_filters_warn_only_when_given():
-    # MOD2-172: removed in server v1.2.0 (BAD_REQUEST); SDK 3.x only warns and still serializes them.
+    # MOD2-172: server v1.2.0 and later returns BAD_REQUEST; SDK 3.x only warns and still serializes them.
     from spb_onprem.data.params.data_list import NumericRangeFilter, DateTimeRangeFilterOption
 
     with pytest.warns(DeprecationWarning, match="labeling_round"):

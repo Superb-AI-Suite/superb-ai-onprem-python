@@ -832,8 +832,8 @@ class DataService(BaseService):
             Data: The updated data.
         """
         warn_deprecated(
-            "change_data_status() is deprecated: changing slice data status was removed in server v1.2.0 "
-            "(the call fails with a server error). It will be removed in SDK 4.0.",
+            "change_data_status() is deprecated: server v1.2.0 and later does not support changing slice data status, "
+            "and the call fails with a server error. It will be removed in SDK 4.0.",
         )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
@@ -880,8 +880,8 @@ class DataService(BaseService):
             Data: The updated data.
         """
         warn_deprecated(
-            "change_data_labeler() is deprecated: changing the slice data labeler was removed in server v1.2.0 "
-            "(the call fails with a server error). It will be removed in SDK 4.0.",
+            "change_data_labeler() is deprecated: server v1.2.0 and later does not support changing the slice data labeler, "
+            "and the call fails with a server error. It will be removed in SDK 4.0.",
         )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
@@ -926,8 +926,8 @@ class DataService(BaseService):
             Data: The updated data.
         """
         warn_deprecated(
-            "change_data_reviewer() is deprecated: changing the slice data reviewer was removed in server v1.2.0 "
-            "(the call fails with a server error). It will be removed in SDK 4.0.",
+            "change_data_reviewer() is deprecated: server v1.2.0 and later does not support changing the slice data reviewer, "
+            "and the call fails with a server error. It will be removed in SDK 4.0.",
         )
         if dataset_id is None:
             raise BadParameterError("dataset_id is required.")
